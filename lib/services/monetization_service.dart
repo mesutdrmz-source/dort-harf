@@ -289,7 +289,7 @@ class MonetizationService extends ChangeNotifier {
     try {
       if (_revenueCatReady && _rcPackagesByProductId.containsKey(pack.id)) {
         final pkg = _rcPackagesByProductId[pack.id]!;
-        await Purchases.purchasePackage(pkg);
+        await Purchases.purchase(PurchaseParams.package(pkg));
         await Future<void>.delayed(const Duration(milliseconds: 800));
         await cloud.syncProfile();
         return RewardGrantResult(
