@@ -43,26 +43,40 @@ jobs:
       - run: flutter test
 
       - name: Decode Android Release Keystore (when secrets are configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         shell: bash
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
-          cat <<EOF > android/key.properties
-          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
           storeFile=upload-keystore.jks
           EOF
+          else
+            echo "No release keystore secret configured; building with debug signing for testing."
+          fi
 
       - name: Build Android APK & App Bundle (AAB)
+        env:
+          SERVER_URL: ${{ secrets.SERVER_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ADMOB_ANDROID_REWARDED_ID: ${{ secrets.ADMOB_ANDROID_REWARDED_ID }}
+          REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
         shell: bash
         run: |
           DEFINES=""
-          if [ -n "${{ secrets.SERVER_URL }}" ]; then DEFINES="$DEFINES --dart-define=SERVER_URL=${{ secrets.SERVER_URL }}"; fi
-          if [ -n "${{ secrets.SUPABASE_URL }}" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}"; fi
-          if [ -n "${{ secrets.SUPABASE_ANON_KEY }}" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"; fi
-          if [ -n "${{ secrets.ADMOB_ANDROID_REWARDED_ID }}" ]; then DEFINES="$DEFINES --dart-define=ADMOB_ANDROID_REWARDED_ID=${{ secrets.ADMOB_ANDROID_REWARDED_ID }}"; fi
-          if [ -n "${{ secrets.REVENUECAT_ANDROID_KEY }}" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}"; fi
+          if [ -n "$SERVER_URL" ]; then DEFINES="$DEFINES --dart-define=SERVER_URL=$SERVER_URL"; fi
+          if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"; fi
+          if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
+          if [ -n "$ADMOB_ANDROID_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_ANDROID_REWARDED_ID=$ADMOB_ANDROID_REWARDED_ID"; fi
+          if [ -n "$REVENUECAT_ANDROID_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_ANDROID_KEY=$REVENUECAT_ANDROID_KEY"; fi
           flutter build apk --release $DEFINES
           flutter build appbundle --release $DEFINES
 
