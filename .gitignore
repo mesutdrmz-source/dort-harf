@@ -51,6 +51,7 @@ app.*.map.json
 /android/key.properties
 /android/app/*.jks
 /android/app/*.keystore
+/KEYSTORE_GIZLI_YEDEK.txt
 /release_env.json
 *.zip
 

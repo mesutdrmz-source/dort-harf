@@ -28,11 +28,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Google AdMob App ID (Currently Google's official Test App ID;
-             replace with your real Android AdMob App ID before Play Store release) -->
+        <!-- Google AdMob App ID (Injected via build.gradle.kts manifestPlaceholders;
+             defaults to Google's official Test App ID unless ADMOB_ANDROID_APP_ID is set) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
