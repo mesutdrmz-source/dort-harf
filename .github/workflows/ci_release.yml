@@ -1,0 +1,76 @@
+name: Dört Harf CI & Android Release Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  server-test:
+    name: Online Game Server (TypeScript & Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  flutter-test-and-android:
+    name: Flutter Analyze, Tests & Android APK/AAB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Decode Android Release Keystore (when secrets are configured)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/upload-keystore.jks
+          cat <<EOF > android/key.properties
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      - name: Build Android APK & App Bundle (AAB)
+        shell: bash
+        run: |
+          DEFINES=""
+          if [ -n "${{ secrets.SERVER_URL }}" ]; then DEFINES="$DEFINES --dart-define=SERVER_URL=${{ secrets.SERVER_URL }}"; fi
+          if [ -n "${{ secrets.SUPABASE_URL }}" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}"; fi
+          if [ -n "${{ secrets.SUPABASE_ANON_KEY }}" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"; fi
+          if [ -n "${{ secrets.ADMOB_ANDROID_REWARDED_ID }}" ]; then DEFINES="$DEFINES --dart-define=ADMOB_ANDROID_REWARDED_ID=${{ secrets.ADMOB_ANDROID_REWARDED_ID }}"; fi
+          if [ -n "${{ secrets.REVENUECAT_ANDROID_KEY }}" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}"; fi
+          flutter build apk --release $DEFINES
+          flutter build appbundle --release $DEFINES
+
+      - name: Upload Android Artifacts (APK & AAB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dort-harf-android-release
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14

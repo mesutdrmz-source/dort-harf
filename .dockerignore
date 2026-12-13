@@ -1,0 +1,19 @@
+# Keep Docker build context tiny — only server/ and assets/data/tdk_4harf.json are needed
+.git
+.dart_tool
+build
+android
+ios
+macos
+linux
+windows
+web
+lib
+test
+docs
+assets/images
+assets/sounds
+server/node_modules
+server/dist
+server/data
+*.zip

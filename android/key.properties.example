@@ -1,0 +1,11 @@
+# Android Release Signing Template
+# 1) Create a release keystore once:
+#    keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+# 2) Copy this file to `android/key.properties` (never commit `key.properties` or `.jks` to Git!)
+# 3) Fill in your real passwords and path below, then run:
+#    flutter build appbundle --release
+
+storePassword=DEGISTIR_KEYSTORE_SIFRESI
+keyPassword=DEGISTIR_KEY_SIFRESI
+keyAlias=upload
+storeFile=upload-keystore.jks

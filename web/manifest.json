@@ -1,0 +1,35 @@
+{
+    "name": "Dört Harf: Kelime Zinciri",
+    "short_name": "Dört Harf",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#2C1B10",
+    "theme_color": "#C69342",
+    "description": "4 harfli Türkçe kelime zinciri ve online 1v1 kelime düellosu.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
