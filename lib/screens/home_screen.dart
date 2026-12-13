@@ -218,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
         content: TextField(
           controller: ctrl,
           decoration: const InputDecoration(
-            hintText: 'http://127.0.0.1:3001',
+            hintText: 'https://dort-harf-server.onrender.com',
             labelText: 'Sunucu URL',
           ),
         ),

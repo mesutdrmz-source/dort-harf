@@ -6,10 +6,10 @@
 class AppConfig {
   const AppConfig._();
 
-  // Online game & REST backend URL (defaults to local dev server; override at release build time)
+  // Online game & REST backend URL (points to live Render server by default; override with --dart-define=SERVER_URL=...)
   static const String serverUrl = String.fromEnvironment(
     'SERVER_URL',
-    defaultValue: 'http://127.0.0.1:3001',
+    defaultValue: 'https://dort-harf-server.onrender.com',
   );
 
   // Supabase (public client keys — safe for mobile/web client)
