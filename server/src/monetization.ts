@@ -53,7 +53,8 @@ export const JOKER_AKCE_PRICES: Record<JokerId, number> = {
 };
 
 export function findAkcePack(productId: string): AkcePackDefinition | undefined {
-  return AKCE_PACKS.find((p) => p.id === productId);
+  const normalized = productId.split(':')[0].trim();
+  return AKCE_PACKS.find((p) => p.id === normalized);
 }
 
 export function pickRandomJoker(seed?: string): JokerId {
