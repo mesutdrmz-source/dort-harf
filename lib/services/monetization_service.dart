@@ -147,7 +147,8 @@ class MonetizationService extends ChangeNotifier {
         for (final base in _akcePacks) {
           Package? matched;
           for (final pkg in current.availablePackages) {
-            if (pkg.storeProduct.identifier == base.id) {
+            final normalizedId = pkg.storeProduct.identifier.split(':').first;
+            if (normalizedId == base.id) {
               matched = pkg;
               break;
             }
@@ -213,14 +214,33 @@ class MonetizationService extends ChangeNotifier {
         );
       }
 
-      await Future<void>.delayed(const Duration(milliseconds: 800));
-      final synced = await cloud.syncProfile();
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      var synced = await cloud.syncProfile();
+      if (!synced) {
+        await Future<void>.delayed(const Duration(milliseconds: 1200));
+        synced = await cloud.syncProfile();
+      }
       if (synced) {
         return const RewardGrantResult(
           success: true,
           message: 'Ödüllü reklam doğrulandı! Rastgele +1 joker çantana eklendi.',
         );
       }
+      if (kReleaseMode && isMobilePlatform) {
+        return const RewardGrantResult(
+          success: true,
+          message:
+              'Reklam tamamlandı! Jokerin birkaç saniye içinde hesabına yansıyacaktır.',
+        );
+      }
+    }
+
+    if (kReleaseMode && isMobilePlatform) {
+      _preloadRewardedAd();
+      return const RewardGrantResult(
+        success: false,
+        message: 'Ödüllü reklam şu an hazırlanıyor, birkaç saniye sonra tekrar dene.',
+      );
     }
 
     return _claimServerDevReward();
@@ -287,10 +307,23 @@ class MonetizationService extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (kReleaseMode && isMobilePlatform) {
+        if (!_revenueCatReady || !_rcPackagesByProductId.containsKey(pack.id)) {
+          await _initRevenueCat();
+        }
+        if (!_revenueCatReady || !_rcPackagesByProductId.containsKey(pack.id)) {
+          return const RewardGrantResult(
+            success: false,
+            message:
+                'Mağaza ürünleri şu an yüklenemedi. İnternet bağlantını kontrol edip tekrar dene.',
+          );
+        }
+      }
+
       if (_revenueCatReady && _rcPackagesByProductId.containsKey(pack.id)) {
         final pkg = _rcPackagesByProductId[pack.id]!;
         await Purchases.purchase(PurchaseParams.package(pkg));
-        await Future<void>.delayed(const Duration(milliseconds: 800));
+        await Future<void>.delayed(const Duration(milliseconds: 900));
         await cloud.syncProfile();
         return RewardGrantResult(
           success: true,
