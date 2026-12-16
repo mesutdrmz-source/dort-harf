@@ -1,0 +1,60 @@
+workflows:
+  ios-release:
+    name: Dört Harf iOS Release (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: dort_harf_asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.dortharf.dortHarf
+      groups:
+        - dort_harf_ios
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Ensure iOS 15.0 Podfile & install CocoaPods
+        script: |
+          flutter build ios --release --no-codesign --config-only
+          if [ -f ios/Podfile ]; then
+            sed -i '' "s/^#* *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+            cd ios && pod install
+          fi
+      - name: Inject live AdMob iOS App ID into Info.plist
+        script: |
+          if [ -n "$ADMOB_IOS_APP_ID" ]; then
+            /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_IOS_APP_ID" ios/Runner/Info.plist
+            echo "Injected live AdMob iOS App ID into Info.plist."
+          else
+            echo "WARNING: ADMOB_IOS_APP_ID is empty; keeping Google test App ID."
+          fi
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: Build signed iOS IPA
+        script: |
+          DEFINES=""
+          if [ -n "$SERVER_URL" ]; then DEFINES="$DEFINES --dart-define=SERVER_URL=$SERVER_URL"; fi
+          if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"; fi
+          if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
+          if [ -n "$ADMOB_IOS_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_REWARDED_ID=$ADMOB_IOS_REWARDED_ID"; fi
+          if [ -n "$REVENUECAT_IOS_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY"; fi
+          BUILD_NUM=$((PROJECT_BUILD_NUMBER + 1))
+          flutter build ipa --release \
+            --build-name=1.0.0 \
+            --build-number="$BUILD_NUM" \
+            --export-options-plist=/Users/builder/export_options.plist \
+            $DEFINES
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - flutter_drive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
