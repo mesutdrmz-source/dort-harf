@@ -64,8 +64,6 @@
 			<string>cstr6suwn9.skadnetwork</string>
 		</dict>
 	</array>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Bu izin, isteğe bağlı ödüllü reklamlarda size daha uygun içerik sunulması için kullanılır.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>whatsapp</string>
