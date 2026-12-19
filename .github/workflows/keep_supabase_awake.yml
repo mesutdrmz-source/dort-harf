@@ -1,0 +1,25 @@
+name: Keep Supabase & Server Healthy
+
+on:
+  schedule:
+    # Runs every 3 days at 09:00 UTC (12:00 TRT) to keep Supabase Free tier active
+    - cron: '0 9 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-leaderboard:
+    name: Health & Supabase Activity Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake Render server and query Supabase via /api/leaderboards
+        env:
+          SERVER_URL: ${{ secrets.SERVER_URL }}
+        run: |
+          BASE_URL="${SERVER_URL:-https://dort-harf-server.onrender.com}"
+          echo "Checking health at $BASE_URL/health ..."
+          curl --fail --silent --show-error --retry 4 --retry-delay 10 --max-time 60 "$BASE_URL/health"
+          echo ""
+          echo "Querying Supabase leaderboard at $BASE_URL/api/leaderboards ..."
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 "$BASE_URL/api/leaderboards" | head -c 300
+          echo ""
+          echo "Done: Supabase activity confirmed."
