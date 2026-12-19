@@ -1142,7 +1142,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 14),
           const Center(
             child: Text(
-              'Dört Harf: Kelime Zinciri • v1.0.0',
+              'Dört Harf: Kelime Zinciri • v1.0.1',
               style: TextStyle(
                 fontFamily: 'sans-serif',
                 fontSize: 11.5,
