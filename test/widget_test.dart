@@ -687,5 +687,118 @@ void main() {
       cloud.dispose();
       sound.dispose();
     });
+
+    testWidgets('interactive 3-step HowToPlay tutorial completes demo and closes cleanly',
+        (tester) async {
+      final storage = StorageService.inMemory();
+      await storage.setUsername('EgitimTest');
+      await storage.setSoundEnabled(false);
+      await storage.setHapticsEnabled(false);
+      final sound = SoundService.silent(storage);
+      final mockHttp = MockClient((_) async => http.Response(jsonEncode({'ok': true}), 200));
+      final cloud = CloudService(storage: storage, httpClient: mockHttp);
+      final monetization = MonetizationService(
+        storage: storage,
+        cloud: cloud,
+        httpClient: mockHttp,
+      );
+
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WoodTheme.materialTheme,
+          home: HomeScreen(
+            dictionary: dictionary,
+            storage: storage,
+            sound: sound,
+            cloud: cloud,
+            monetization: monetization,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open via '?' button on Oyna hero plaque
+      await tester.tap(find.byKey(const ValueKey('how_to_play_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('NASIL OYNANIR?'), findsOneWidget);
+
+      // Step 1: hands-on demo HAVA -> HALA
+      await tester.tap(find.byKey(const ValueKey('tutorial_tile_2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tutorial_key_L')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('HAVA → HALA'), findsOneWidget);
+
+      // Step 2: Chain rules
+      await tester.tap(find.byKey(const ValueKey('tutorial_next_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('2. Kelime Zincirini Uzat!'), findsOneWidget);
+
+      // Step 3: 5 Jokers
+      await tester.tap(find.byKey(const ValueKey('tutorial_next_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('3. 5 Stratejik Joker'), findsOneWidget);
+
+      // Finish and close
+      await tester.tap(find.byKey(const ValueKey('tutorial_finish_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('NASIL OYNANIR?'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      monetization.dispose();
+      cloud.dispose();
+      sound.dispose();
+    });
+
+    testWidgets('auto-shows HowToPlay tutorial once when hasSeenTutorial is false',
+        (tester) async {
+      final storage = StorageService.inMemory();
+      await storage.setUsername('YeniGuncelleyen');
+      await storage.setTutorialSeen(false);
+      await storage.setSoundEnabled(false);
+      await storage.setHapticsEnabled(false);
+      final sound = SoundService.silent(storage);
+      final mockHttp = MockClient((_) async => http.Response(jsonEncode({'ok': true}), 200));
+      final cloud = CloudService(storage: storage, httpClient: mockHttp);
+      final monetization = MonetizationService(
+        storage: storage,
+        cloud: cloud,
+        httpClient: mockHttp,
+      );
+
+      tester.view.physicalSize = const Size(420, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WoodTheme.materialTheme,
+          home: HomeScreen(
+            dictionary: dictionary,
+            storage: storage,
+            sound: sound,
+            cloud: cloud,
+            monetization: monetization,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('NASIL OYNANIR?'), findsOneWidget);
+      await tester.tap(find.text('Atla'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('NASIL OYNANIR?'), findsNothing);
+      expect(storage.hasSeenTutorial, isTrue);
+      expect(tester.takeException(), isNull);
+
+      monetization.dispose();
+      cloud.dispose();
+      sound.dispose();
+    });
   });
 }

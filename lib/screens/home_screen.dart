@@ -11,6 +11,7 @@ import '../services/storage_service.dart';
 import '../services/turkish_utils.dart';
 import '../theme/wood_theme.dart';
 import '../widgets/game_illustrations.dart';
+import '../widgets/how_to_play_dialog.dart';
 import '../widgets/leaderboard_tab.dart';
 import '../widgets/legal_doc_sheet.dart';
 import '../widgets/parchment_scaffold.dart';
@@ -60,9 +61,14 @@ class _HomeScreenState extends State<HomeScreen> {
     _cloud.addListener(_refresh);
     _monetization.addListener(_refresh);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!widget.storage.hasUsername && mounted) {
-        _showOnboardingDialog();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (!widget.storage.hasUsername) {
+        await _showOnboardingDialog();
+      }
+      if (mounted && !widget.storage.hasSeenTutorial) {
+        await HowToPlayDialog.show(context, sound: widget.sound);
+        await widget.storage.setTutorialSeen(true);
       }
     });
   }
@@ -291,6 +297,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _openHowToPlay({bool markSeen = true}) async {
+    await widget.sound.playTileTap();
+    if (!mounted) return;
+    await HowToPlayDialog.show(context, sound: widget.sound);
+    if (markSeen && !widget.storage.hasSeenTutorial) {
+      await widget.storage.setTutorialSeen(true);
+    }
+  }
+
   Future<void> _watchRewardedAdFromHome() async {
     await widget.sound.playTileTap();
     if (!mounted) return;
@@ -499,8 +514,8 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
       child: Column(
         children: [
-          // Sculpted Wooden Hero Logo Plaque
-          const _HeroWordChainStage(),
+          // Sculpted Wooden Hero Logo Plaque with 1-tap '?' tutorial button
+          _HeroWordChainStage(onHelpTap: _openHowToPlay),
 
           const SizedBox(height: 10),
 
@@ -1129,6 +1144,26 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 ListTile(
                   leading: const Icon(
+                    Icons.help_outline_rounded,
+                    color: WoodTheme.walnut,
+                  ),
+                  title: const Text(
+                    'Nasıl Oynanır?',
+                    style: TextStyle(
+                      fontFamily: 'sans-serif',
+                      fontWeight: FontWeight.w700,
+                      color: WoodTheme.inkDark,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    color: WoodTheme.inkMuted,
+                  ),
+                  onTap: () => _openHowToPlay(markSeen: true),
+                ),
+                const Divider(height: 1, color: WoodTheme.parchmentDark),
+                ListTile(
+                  leading: const Icon(
                     Icons.privacy_tip_rounded,
                     color: WoodTheme.walnut,
                   ),
@@ -1218,7 +1253,9 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HeroWordChainStage extends StatelessWidget {
-  const _HeroWordChainStage();
+  const _HeroWordChainStage({required this.onHelpTap});
+
+  final VoidCallback onHelpTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1241,67 +1278,103 @@ class _HeroWordChainStage extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
+      child: Stack(
         children: [
-          // Sculpted wooden DÖRT tiles
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: ['D', 'Ö', 'R', 'T']
-                .map(
-                  (ch) => Container(
-                    width: 44,
-                    height: 48,
-                    margin: const EdgeInsets.symmetric(horizontal: 3.5),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      color: const Color(0xFF916535),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          offset: const Offset(0, 3),
-                          blurRadius: 4,
+          Column(
+            children: [
+              // Sculpted wooden DÖRT tiles
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: ['D', 'Ö', 'R', 'T']
+                    .map(
+                      (ch) => Container(
+                        width: 44,
+                        height: 48,
+                        margin: const EdgeInsets.symmetric(horizontal: 3.5),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          color: const Color(0xFF916535),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              offset: const Offset(0, 3),
+                              blurRadius: 4,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Container(
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(9),
-                        image: const DecorationImage(
-                          image: AssetImage(
-                            'assets/images/oak_tile_texture.jpg',
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Container(
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(9),
+                            image: const DecorationImage(
+                              image: AssetImage(
+                                'assets/images/oak_tile_texture.jpg',
+                              ),
+                              fit: BoxFit.cover,
+                            ),
+                            border: Border.all(
+                              color: WoodTheme.brassLight,
+                              width: 1.5,
+                            ),
                           ),
-                          fit: BoxFit.cover,
-                        ),
-                        border: Border.all(
-                          color: WoodTheme.brassLight,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Text(
-                        ch,
-                        style: const TextStyle(
-                          fontFamily: 'Georgia',
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                          color: WoodTheme.inkDark,
+                          child: Text(
+                            ch,
+                            style: const TextStyle(
+                              fontFamily: 'Georgia',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              color: WoodTheme.inkDark,
+                            ),
+                          ),
                         ),
                       ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'HARF  •  KELİME ZİNCİRİ',
+                style: TextStyle(
+                  fontFamily: 'Georgia',
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2.3,
+                  color: WoodTheme.brassLight,
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Tooltip(
+              message: 'Nasıl Oynanır?',
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: const ValueKey('how_to_play_btn'),
+                  onTap: onHelpTap,
+                  customBorder: const CircleBorder(),
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: WoodTheme.walnutDark.withValues(alpha: 0.85),
+                      border: Border.all(
+                        color: WoodTheme.brassLight,
+                        width: 1.4,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.help_outline_rounded,
+                      size: 18,
+                      color: WoodTheme.goldGlow,
                     ),
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'HARF  •  KELİME ZİNCİRİ',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 13.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 2.3,
-              color: WoodTheme.brassLight,
+                ),
+              ),
             ),
           ),
         ],

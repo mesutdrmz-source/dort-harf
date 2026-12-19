@@ -34,6 +34,7 @@ class StorageService extends ChangeNotifier {
   static const _kSelectedLoadout = 'selected_online_loadout';
   static const _kServerUrl = 'online_server_url';
   static const _kCompletedGamesForAd = 'completed_games_for_ad_count';
+  static const _kTutorialSeen = 'how_to_play_tutorial_seen_v1';
 
   static const String defaultServerUrl = AppConfig.serverUrl;
 
@@ -59,6 +60,7 @@ class StorageService extends ChangeNotifier {
     service._memory[_kJokersInitialized] = true;
     service._memory[_kAkce] = 100;
     service._memory[_kAkceInitialized] = true;
+    service._memory[_kTutorialSeen] = true;
     return service;
   }
 
@@ -149,7 +151,12 @@ class StorageService extends ChangeNotifier {
 
   bool get soundEnabled => _getBool(_kSoundEnabled, true);
   bool get hapticsEnabled => _getBool(_kHapticsEnabled, true);
+  bool get hasSeenTutorial => _getBool(_kTutorialSeen, false);
   int get completedGamesForAd => _getInt(_kCompletedGamesForAd, 0);
+
+  Future<void> setTutorialSeen(bool seen) async {
+    await _setBool(_kTutorialSeen, seen);
+  }
 
   /// Increments and returns the 1-based count of completed games for interstitial pacing.
   Future<int> incrementCompletedGamesForAd() async {
