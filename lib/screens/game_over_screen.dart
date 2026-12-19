@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/game_result.dart';
+import '../services/cloud_service.dart';
 import '../services/dictionary_service.dart';
+import '../services/monetization_service.dart';
 import '../services/sound_service.dart';
 import '../services/storage_service.dart';
 import '../theme/wood_theme.dart';
@@ -12,22 +14,44 @@ import '../widgets/word_meaning_sheet.dart';
 import 'training_game_screen.dart';
 
 /// Post-match summary screen with interactive "Bu Ne Demek?" TDK word chain.
-class GameOverScreen extends StatelessWidget {
+class GameOverScreen extends StatefulWidget {
   const GameOverScreen({
     super.key,
     required this.result,
     required this.dictionary,
     required this.storage,
     required this.sound,
+    this.cloud,
+    this.monetization,
   });
 
   final TrainingGameResult result;
   final DictionaryService dictionary;
   final StorageService storage;
   final SoundService sound;
+  final CloudService? cloud;
+  final MonetizationService? monetization;
+
+  @override
+  State<GameOverScreen> createState() => _GameOverScreenState();
+}
+
+class _GameOverScreenState extends State<GameOverScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      widget.monetization?.maybeShowInterstitialAfterGame();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final result = widget.result;
+    final dictionary = widget.dictionary;
+    final storage = widget.storage;
+    final sound = widget.sound;
     return ParchmentScaffold(
       body: Padding(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
@@ -249,6 +273,8 @@ class GameOverScreen extends StatelessWidget {
                             storage: storage,
                             sound: sound,
                             variant: result.variant,
+                            cloud: widget.cloud,
+                            monetization: widget.monetization,
                           ),
                         ),
                       );

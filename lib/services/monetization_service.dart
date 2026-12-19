@@ -28,8 +28,10 @@ class MonetizationService extends ChangeNotifier {
   bool _adMobReady = false;
   bool _revenueCatReady = false;
   bool _isLoadingAd = false;
+  bool _isLoadingInterstitial = false;
   bool _isPurchasing = false;
   RewardedAd? _rewardedAd;
+  InterstitialAd? _interstitialAd;
 
   List<AkcePackProduct> _akcePacks = const [
     AkcePackProduct(
@@ -85,6 +87,17 @@ class MonetizationService extends ChangeNotifier {
           ? AppConfig.admobIosRewardedUnitId
           : AppConfig.admobAndroidRewardedUnitId;
 
+  String get _interstitialAdUnitId =>
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? AppConfig.admobIosInterstitialUnitId
+          : AppConfig.admobAndroidInterstitialUnitId;
+
+  /// Shows an interstitial on game #1, skips the next 5 (#2..#6), shows on #7, etc.
+  static bool shouldShowInterstitialForGame(int completedGameNumber) {
+    if (completedGameNumber <= 0) return false;
+    return (completedGameNumber - 1) % 6 == 0;
+  }
+
   Future<void> initialize() async {
     if (isMobilePlatform) {
       await _initAdMob();
@@ -97,10 +110,67 @@ class MonetizationService extends ChangeNotifier {
       await MobileAds.instance.initialize();
       _adMobReady = true;
       _preloadRewardedAd();
+      _preloadInterstitialAd();
       notifyListeners();
     } catch (_) {
       _adMobReady = false;
     }
+  }
+
+  void _preloadInterstitialAd() {
+    if (!_adMobReady || _interstitialAd != null || _isLoadingInterstitial) {
+      return;
+    }
+    _isLoadingInterstitial = true;
+
+    InterstitialAd.load(
+      adUnitId: _interstitialAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _interstitialAd = ad;
+          _isLoadingInterstitial = false;
+        },
+        onAdFailedToLoad: (_) {
+          _interstitialAd = null;
+          _isLoadingInterstitial = false;
+        },
+      ),
+    );
+  }
+
+  /// Records a completed match/run and shows an interstitial ad on the 1st game,
+  /// then skips the next 5 games (shows on 1st, 7th, 13th, ...).
+  Future<bool> maybeShowInterstitialAfterGame() async {
+    final gameNum = await storage.incrementCompletedGamesForAd();
+    if (!shouldShowInterstitialForGame(gameNum)) {
+      if (_adMobReady && _interstitialAd == null) {
+        _preloadInterstitialAd();
+      }
+      return false;
+    }
+
+    if (_adMobReady && _interstitialAd != null) {
+      final ad = _interstitialAd!;
+      _interstitialAd = null;
+      ad.fullScreenContentCallback = FullScreenContentCallback(
+        onAdDismissedFullScreenContent: (ad) {
+          ad.dispose();
+          _preloadInterstitialAd();
+        },
+        onAdFailedToShowFullScreenContent: (ad, _) {
+          ad.dispose();
+          _preloadInterstitialAd();
+        },
+      );
+      await ad.show();
+      return true;
+    }
+
+    if (_adMobReady) {
+      _preloadInterstitialAd();
+    }
+    return false;
   }
 
   void _preloadRewardedAd() {
@@ -474,6 +544,7 @@ class MonetizationService extends ChangeNotifier {
   @override
   void dispose() {
     _rewardedAd?.dispose();
+    _interstitialAd?.dispose();
     _http.close();
     super.dispose();
   }

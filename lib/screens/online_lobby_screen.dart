@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/joker_type.dart';
 import '../services/dictionary_service.dart';
+import '../services/monetization_service.dart';
 import '../services/online_match_service.dart';
 import '../services/sound_service.dart';
 import '../services/storage_service.dart';
@@ -24,12 +25,14 @@ class OnlineLobbyScreen extends StatefulWidget {
     required this.dictionary,
     required this.storage,
     required this.sound,
+    this.monetization,
   });
 
   final OnlineLobbyKind kind;
   final DictionaryService dictionary;
   final StorageService storage;
   final SoundService sound;
+  final MonetizationService? monetization;
 
   @override
   State<OnlineLobbyScreen> createState() => _OnlineLobbyScreenState();
@@ -85,6 +88,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
               dictionary: widget.dictionary,
               storage: widget.storage,
               sound: widget.sound,
+              monetization: widget.monetization,
             ),
           ),
         );

@@ -10,7 +10,7 @@ import 'game_illustrations.dart';
 
 enum _BoardView { global, weekly, daily, ranks }
 
-/// Phase 3 Sıralama Tab: Global, Weekly, Daily Word leaderboards + 7-tier Rank Road.
+/// Phase 3 Sıralama Tab: Global, Weekly, Daily Word leaderboards + 15-tier Rank Road.
 class LeaderboardTab extends StatefulWidget {
   const LeaderboardTab({
     super.key,

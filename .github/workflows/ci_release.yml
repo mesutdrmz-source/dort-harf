@@ -69,6 +69,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           ADMOB_ANDROID_APP_ID: ${{ secrets.ADMOB_ANDROID_APP_ID }}
           ADMOB_ANDROID_REWARDED_ID: ${{ secrets.ADMOB_ANDROID_REWARDED_ID }}
+          ADMOB_ANDROID_INTERSTITIAL_ID: ${{ secrets.ADMOB_ANDROID_INTERSTITIAL_ID }}
           REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
         shell: bash
         run: |
@@ -77,6 +78,7 @@ jobs:
           if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"; fi
           if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
           if [ -n "$ADMOB_ANDROID_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_ANDROID_REWARDED_ID=$ADMOB_ANDROID_REWARDED_ID"; fi
+          if [ -n "$ADMOB_ANDROID_INTERSTITIAL_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_ANDROID_INTERSTITIAL_ID=$ADMOB_ANDROID_INTERSTITIAL_ID"; fi
           if [ -n "$REVENUECAT_ANDROID_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_ANDROID_KEY=$REVENUECAT_ANDROID_KEY"; fi
           flutter build apk --release $DEFINES
           flutter build appbundle --release $DEFINES

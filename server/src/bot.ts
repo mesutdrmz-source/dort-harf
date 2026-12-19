@@ -23,12 +23,20 @@ const BOT_NAMES = [
 ];
 
 export function rankNameFromTrophies(trophies: number): string {
-  if (trophies >= 2100) return 'Efsane Lügat';
-  if (trophies >= 1400) return 'Söz Üstadı';
-  if (trophies >= 900) return 'Kelam Ustası';
-  if (trophies >= 500) return 'Dilbaz';
-  if (trophies >= 250) return 'Sözcük Kurdu';
-  if (trophies >= 100) return 'Harf Avcısı';
+  if (trophies >= 3500) return 'Efsane Lügat';
+  if (trophies >= 2900) return 'Söz Sultanı';
+  if (trophies >= 2400) return 'Bilge Hatip';
+  if (trophies >= 2000) return 'Söz Üstadı';
+  if (trophies >= 1650) return 'Lügat Bekçisi';
+  if (trophies >= 1350) return 'Söz Mimarı';
+  if (trophies >= 1100) return 'Kelam Ustası';
+  if (trophies >= 880) return 'Kalem Erbabı';
+  if (trophies >= 680) return 'Dilbaz';
+  if (trophies >= 500) return 'Zincir Örücü';
+  if (trophies >= 360) return 'Sözcük Kurdu';
+  if (trophies >= 240) return 'Kelime Kaşifi';
+  if (trophies >= 140) return 'Harf Avcısı';
+  if (trophies >= 60) return 'Hece Çırağı';
   return 'Acemi';
 }
 

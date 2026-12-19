@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/cloud_models.dart';
 import '../models/game_result.dart';
+import '../models/rank_tier.dart';
 import '../services/cloud_service.dart';
 import '../services/dictionary_service.dart';
 import '../services/monetization_service.dart';
@@ -13,8 +14,8 @@ import '../widgets/game_illustrations.dart';
 import '../widgets/leaderboard_tab.dart';
 import '../widgets/legal_doc_sheet.dart';
 import '../widgets/parchment_scaffold.dart';
+import '../widgets/rewarded_ad_dialog.dart';
 import '../widgets/shop_tab.dart';
-import '../widgets/wood_craft_widgets.dart';
 import 'online_lobby_screen.dart';
 import 'training_game_screen.dart';
 
@@ -61,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!widget.storage.hasUsername && mounted) {
-        _showUsernameDialog(isInitial: true);
+        _showOnboardingDialog();
       }
     });
   }
@@ -80,90 +81,226 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _showUsernameDialog({required bool isInitial}) async {
+  Future<void> _showOnboardingDialog() async {
     final textController = TextEditingController(
       text: widget.storage.username,
     );
+    var selectedAvatarId = widget.storage.avatarId;
+
     await showDialog<void>(
       context: context,
-      barrierDismissible: !isInitial,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: WoodTheme.parchmentLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: WoodTheme.brass, width: 2),
-        ),
-        title: const Text(
-          'Dört Harf\'e Hoş Geldin!',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontWeight: FontWeight.w800,
-            color: WoodTheme.inkDark,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Sana nasıl hitap edelim? İstediğin zaman profilinden değiştirebilirsin.',
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final selectedOption = AvatarOption.byId(selectedAvatarId);
+          return AlertDialog(
+            backgroundColor: WoodTheme.parchmentLight,
+            insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: WoodTheme.brass, width: 2),
+            ),
+            title: const Text(
+              'Dört Harf\'e Hoş Geldin!',
               style: TextStyle(
-                fontFamily: 'sans-serif',
-                fontSize: 13.5,
-                color: WoodTheme.inkMuted,
+                fontFamily: 'Georgia',
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                color: WoodTheme.inkDark,
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: textController,
-              maxLength: 18,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                hintText: 'Örn. KelimeAvcısı',
-                filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.7),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: WoodTheme.oakEdge),
+            content: SizedBox(
+              width: 340,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        IllustratedAvatar(
+                          avatarId: selectedAvatarId,
+                          radius: 26,
+                          showBrassRing: true,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Seçili Simge: ${selectedOption.label}',
+                                style: const TextStyle(
+                                  fontFamily: 'Georgia',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: WoodTheme.inkDark,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              const Text(
+                                'Kullanıcı adını yaz ve ahşap simgeni seç. Bu seçim profilinde kalıcı olarak kullanılacak.',
+                                style: TextStyle(
+                                  fontFamily: 'sans-serif',
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  color: WoodTheme.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: textController,
+                      maxLength: 18,
+                      autofocus: false,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        hintText: 'Örn. KelimeAvcısı',
+                        labelText: 'Kullanıcı Adı',
+                        filled: true,
+                        fillColor: Colors.white.withValues(alpha: 0.72),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(color: WoodTheme.oakEdge),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: WoodTheme.walnut,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Profil Simgeni Seç (12 Seçenek)',
+                      style: TextStyle(
+                        fontFamily: 'Georgia',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: WoodTheme.inkDark,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: AvatarOption.all.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 0.88,
+                      ),
+                      itemBuilder: (context, index) {
+                        final opt = AvatarOption.all[index];
+                        final isSelected = opt.id == selectedAvatarId;
+                        return GestureDetector(
+                          key: ValueKey('onboarding_avatar_${opt.id}'),
+                          onTap: () {
+                            widget.sound.playTileTap();
+                            setDialogState(() => selectedAvatarId = opt.id);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              color: isSelected
+                                  ? WoodTheme.brass.withValues(alpha: 0.22)
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: isSelected
+                                    ? WoodTheme.goldGlow
+                                    : WoodTheme.oakEdge.withValues(alpha: 0.35),
+                                width: isSelected ? 2.2 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IllustratedAvatar(
+                                  avatarId: opt.id,
+                                  radius: 21,
+                                  showBrassRing: isSelected,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  opt.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'sans-serif',
+                                    fontSize: 9.5,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: WoodTheme.inkDark,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: WoodTheme.walnut,
-                    width: 2,
+              ),
+            ),
+            actions: [
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: WoodTheme.walnut,
+                    foregroundColor: WoodTheme.parchmentLight,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final raw = textController.text.trim();
+                    await widget.storage.setAvatarId(selectedAvatarId);
+                    await widget.storage
+                        .setUsername(raw.isEmpty ? 'Misafir' : raw);
+                    _cloud.syncProfile();
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  },
+                  child: const Text(
+                    'Oyuna Başla',
+                    style: TextStyle(
+                      fontFamily: 'Georgia',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          if (!isInitial)
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Vazgeç',
-                  style: TextStyle(color: WoodTheme.inkMuted)),
-            ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: WoodTheme.walnut,
-              foregroundColor: WoodTheme.parchmentLight,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () async {
-              final raw = textController.text.trim();
-              await widget.storage.setUsername(raw.isEmpty ? 'Misafir' : raw);
-              _cloud.syncProfile();
-              if (ctx.mounted) Navigator.of(ctx).pop();
-            },
-            child: Text(isInitial ? 'Oyuna Başla' : 'Kaydet'),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
+  }
+
+  Future<void> _watchRewardedAdFromHome() async {
+    await widget.sound.playTileTap();
+    if (!mounted) return;
+    final result = await RewardedAdDialog.show(
+      context,
+      monetization: _monetization,
+    );
+    if (result != null && result.success) {
+      await widget.sound.playJoker();
+    }
   }
 
   Future<void> _startTraining(TrainingModeVariant variant) async {
@@ -176,6 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
           sound: widget.sound,
           variant: variant,
           cloud: _cloud,
+          monetization: _monetization,
         ),
       ),
     );
@@ -191,76 +329,11 @@ class _HomeScreenState extends State<HomeScreen> {
           dictionary: widget.dictionary,
           storage: widget.storage,
           sound: widget.sound,
+          monetization: _monetization,
         ),
       ),
     );
     _cloud.syncProfile();
-  }
-
-  Future<void> _showServerUrlDialog() async {
-    final ctrl = TextEditingController(text: widget.storage.serverUrl);
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: WoodTheme.parchmentLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: WoodTheme.brass, width: 2),
-        ),
-        title: const Text(
-          'Online Sunucu Adresi',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontWeight: FontWeight.w800,
-            color: WoodTheme.inkDark,
-          ),
-        ),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(
-            hintText: 'https://dort-harf-server.onrender.com',
-            labelText: 'Sunucu URL',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Vazgeç'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: WoodTheme.walnut,
-              foregroundColor: WoodTheme.parchmentLight,
-            ),
-            onPressed: () async {
-              await widget.storage.setServerUrl(ctrl.text);
-              _cloud.syncProfile();
-              if (ctx.mounted) Navigator.of(ctx).pop();
-            },
-            child: const Text('Kaydet'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _linkCloudAccount(String provider) async {
-    await widget.sound.playTileTap();
-    final msg = await _cloud.linkAccount(provider);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          backgroundColor: WoodTheme.walnut,
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 72),
-          content: Text(
-            msg,
-            style: const TextStyle(color: WoodTheme.parchmentLight),
-          ),
-        ),
-      );
   }
 
   Future<void> _showDeleteAccountDialog() async {
@@ -423,138 +496,57 @@ class _HomeScreenState extends State<HomeScreen> {
     final dailyLetters = TurkishUtils.lettersOf(dailyWord);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
       child: Column(
         children: [
           // Sculpted Wooden Hero Logo Plaque
           const _HeroWordChainStage(),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
 
-          // Primary 3D Tactile Play Plaque: Online Hızlı Maç (Nano Banana art)
-          TactileWoodButton(
-            onTap: () => _openOnlineLobby(OnlineLobbyKind.quick),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-            borderRadius: 18,
-            child: Row(
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  padding: const EdgeInsets.all(2.5),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        WoodTheme.goldGlow,
-                        WoodTheme.brass,
-                        WoodTheme.brassDark,
-                      ],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: WoodTheme.goldGlow.withValues(alpha: 0.38),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
-                  child: ClipOval(
-                    child: Image.asset(
-                      'assets/images/mode_quick_match.jpg',
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Flexible(
-                            child: Text(
-                              'Online Hızlı Maç',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'Georgia',
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900,
-                                color: WoodTheme.parchmentLight,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: WoodTheme.brass,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${widget.storage.onlineWins} Galibiyet',
-                              style: const TextStyle(
-                                fontFamily: 'sans-serif',
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                color: WoodTheme.walnutDark,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      const Text(
-                        '1v1 rastgele rakip • 15→10 sn hızlanan tempo',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'sans-serif',
-                          fontSize: 11.5,
-                          color: WoodTheme.parchmentDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [WoodTheme.goldGlow, WoodTheme.brass],
-                    ),
-                    border: Border.all(
-                      color: WoodTheme.parchmentLight,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow_rounded,
-                    size: 22,
-                    color: WoodTheme.walnutDark,
-                  ),
+          // Horizontal Showcase Banner Illustration
+          Container(
+            height: 108,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: WoodTheme.walnutDark,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: WoodTheme.brass, width: 1.8),
+              boxShadow: [
+                BoxShadow(
+                  color: WoodTheme.walnutDark.withValues(alpha: 0.28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                'assets/images/home_showcase_banner.jpg',
+                width: double.infinity,
+                height: 108,
+                fit: BoxFit.cover,
+              ),
+            ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 11),
+
+          // Primary Distinct Emerald & Brass Play Plaque: Online Hızlı Maç (no truncation!)
+          _QuickMatchHeroCard(
+            onlineWins: widget.storage.onlineWins,
+            onTap: () => _openOnlineLobby(OnlineLobbyKind.quick),
+          ),
+
+          const SizedBox(height: 10),
 
           // 2-Column Illustrated Mode Cards: Arkadaşla Oyna | Antreman Modu
           Row(
             children: [
               Expanded(
                 child: _IllustratedModeTile(
-                  artwork: const FriendRoomArt(height: 88),
+                  artwork: const FriendRoomArt(height: 84),
                   title: 'Arkadaşla Oyna',
                   subtitle: 'Davet kodu + Rövanş',
                   badgeText: '1v1 Oda',
@@ -564,7 +556,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _IllustratedModeTile(
-                  artwork: const TrainingHourglassArt(height: 88),
+                  artwork: const TrainingHourglassArt(height: 84),
                   title: 'Antreman Modu',
                   subtitle: 'Sonsuz kelime zinciri',
                   badgeText: 'Rekor: ${widget.storage.bestFreeChain}',
@@ -574,7 +566,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
 
-          const SizedBox(height: 11),
+          const SizedBox(height: 10),
 
           // Wax-Sealed "Günün Kelimesi" Parchment Envelope Card
           Container(
@@ -599,11 +591,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 11,
+                    vertical: 10,
                   ),
                   child: Row(
                     children: [
-                      const DailyWaxSealArt(size: 60),
+                      const DailyWaxSealArt(size: 56),
                       const SizedBox(width: 11),
                       Expanded(
                         child: Column(
@@ -711,6 +703,109 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+
+          const SizedBox(height: 10),
+
+          // Rewarded Ad Card on Oyna Tab (Watch Ad -> Random +1 Joker)
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [WoodTheme.brassLight, WoodTheme.brass],
+              ),
+              border: Border.all(color: WoodTheme.walnutDark, width: 1.6),
+              boxShadow: [
+                BoxShadow(
+                  color: WoodTheme.walnutDark.withValues(alpha: 0.22),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(15),
+              child: InkWell(
+                onTap: _watchRewardedAdFromHome,
+                borderRadius: BorderRadius.circular(15),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: WoodTheme.walnutDark,
+                          border: Border.all(
+                            color: WoodTheme.goldGlow,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.ondemand_video_rounded,
+                          color: WoodTheme.goldGlow,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ödüllü Reklam İzle',
+                              style: TextStyle(
+                                fontFamily: 'Georgia',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                color: WoodTheme.walnutDark,
+                              ),
+                            ),
+                            SizedBox(height: 1),
+                            Text(
+                              'Kısa video izle • Rastgele +1 Joker kazan',
+                              style: TextStyle(
+                                fontFamily: 'sans-serif',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF422713),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WoodTheme.walnutDark,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          '+1 Joker',
+                          style: TextStyle(
+                            fontFamily: 'sans-serif',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            color: WoodTheme.goldGlow,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -735,19 +830,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildProfileTab() {
     final s = widget.storage;
+    final currentRank = s.currentRank;
+    final nextRank = RankTier.nextTier(currentRank);
+    final progress = nextRank == null
+        ? 1.0
+        : ((s.trophies - currentRank.minTrophies) /
+                (nextRank.minTrophies - currentRank.minTrophies))
+            .clamp(0.0, 1.0);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Profile header card + Illustrated Avatar Picker
+          // Designer Profile Header Card (Permanent Username + Styled Rank & Trophy Plaque)
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: WoodTheme.parchmentLight,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: WoodTheme.walnut, width: 1.8),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: WoodTheme.brass, width: 1.9),
+              boxShadow: [
+                BoxShadow(
+                  color: WoodTheme.walnutDark.withValues(alpha: 0.14),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
               children: [
@@ -755,195 +864,170 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     IllustratedAvatar(
                       avatarId: s.avatarId,
-                      radius: 26,
+                      radius: 30,
+                      showBrassRing: true,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             s.hasUsername ? s.username : 'Misafir',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontFamily: 'Georgia',
-                              fontSize: 19,
+                              fontSize: 21,
                               fontWeight: FontWeight.w900,
                               color: WoodTheme.inkDark,
                             ),
                           ),
+                          const SizedBox(height: 3),
                           Text(
-                            '${s.currentRank.name} • ${s.trophies} Kupa',
+                            'Seviye ${currentRank.level} / ${RankTier.all.length}',
                             style: const TextStyle(
                               fontFamily: 'sans-serif',
-                              fontSize: 12.5,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                               color: WoodTheme.inkMuted,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Adı Düzenle',
-                      onPressed: () => _showUsernameDialog(isInitial: false),
-                      icon: const Icon(Icons.edit_rounded, color: WoodTheme.walnut),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: AvatarOption.all.map((opt) {
-                    final selected = opt.id == s.avatarId;
-                    return GestureDetector(
-                      onTap: () async {
-                        await widget.sound.playTileTap();
-                        await s.setAvatarId(opt.id);
-                        _cloud.syncProfile();
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: selected
-                                ? WoodTheme.goldGlow
-                                : Colors.transparent,
-                            width: 2.2,
-                          ),
-                        ),
-                        child: IllustratedAvatar(
-                          avatarId: opt.id,
-                          radius: 17,
-                          showBrassRing: selected,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Cloud Account & Sync Card (Supabase Auth)
-          Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              color: WoodTheme.parchmentLight,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: WoodTheme.oakEdge, width: 1.4),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      _cloud.authMode == CloudAuthMode.linkedAccount
-                          ? Icons.cloud_done_rounded
-                          : Icons.cloud_sync_rounded,
-                      color: WoodTheme.walnut,
-                      size: 20,
+                // Styled Dark Walnut Rank & Trophy Plaque
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: WoodTheme.walnutDark,
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/walnut_rack_texture.jpg'),
+                      fit: BoxFit.cover,
+                      opacity: 0.72,
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: WoodTheme.brass, width: 1.5),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Text(
-                            _cloud.authStatusLabel,
-                            style: const TextStyle(
-                              fontFamily: 'Georgia',
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: WoodTheme.inkDark,
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: currentRank.accentColor,
+                              border: Border.all(
+                                color: WoodTheme.goldGlow,
+                                width: 1.8,
+                              ),
+                            ),
+                            child: Icon(
+                              currentRank.icon,
+                              color: Colors.white,
+                              size: 20,
                             ),
                           ),
-                          Text(
-                            _cloud.authMode == CloudAuthMode.linkedAccount
-                                ? (_cloud.linkedEmail ?? 'İlerlemen bulutta güvende')
-                                : 'İlerlemeni kaydet — telefon değiştirsen bile kupaların kaybolmaz.',
-                            style: const TextStyle(
-                              fontFamily: 'sans-serif',
-                              fontSize: 11.5,
-                              color: WoodTheme.inkMuted,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'RÜTBE',
+                                  style: TextStyle(
+                                    fontFamily: 'sans-serif',
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.1,
+                                    color: WoodTheme.parchmentDark,
+                                  ),
+                                ),
+                                Text(
+                                  currentRank.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'Georgia',
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w900,
+                                    color: WoodTheme.goldGlow,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [WoodTheme.goldGlow, WoodTheme.brass],
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: WoodTheme.parchmentLight,
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.emoji_events_rounded,
+                                  size: 15,
+                                  color: WoodTheme.walnutDark,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${s.trophies} Kupa',
+                                  style: const TextStyle(
+                                    fontFamily: 'sans-serif',
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    color: WoodTheme.walnutDark,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Eşitle',
-                      onPressed: _cloud.isSyncing ? null : _cloud.syncProfile,
-                      icon: _cloud.isSyncing
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: WoodTheme.walnut,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.sync_rounded,
-                              size: 20,
-                              color: WoodTheme.walnut,
-                            ),
-                    ),
-                  ],
-                ),
-                if (_cloud.authMode != CloudAuthMode.linkedAccount) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: WoodTheme.walnutDark,
-                            side: const BorderSide(color: WoodTheme.walnut),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () => _linkCloudAccount('google'),
-                          icon: const Icon(Icons.g_mobiledata_rounded, size: 22),
-                          label: const Text(
-                            'Google Bağla',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 7,
+                          backgroundColor: Colors.black.withValues(alpha: 0.38),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            WoodTheme.goldGlow,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: WoodTheme.walnutDark,
-                            side: const BorderSide(color: WoodTheme.walnut),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () => _linkCloudAccount('apple'),
-                          icon: const Icon(Icons.apple_rounded, size: 18),
-                          label: const Text(
-                            'Apple Bağla',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                      const SizedBox(height: 5),
+                      Text(
+                        nextRank != null
+                            ? 'Sonraki: ${nextRank.name} (${nextRank.minTrophies} Kupa)'
+                            : 'Zirve rütbeye ulaştın!',
+                        style: const TextStyle(
+                          fontFamily: 'sans-serif',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: WoodTheme.parchmentDark,
                         ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -1026,29 +1110,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   activeThumbColor: WoodTheme.walnut,
                   value: s.hapticsEnabled,
                   onChanged: s.setHapticsEnabled,
-                ),
-                const Divider(height: 1, color: WoodTheme.parchmentDark),
-                ListTile(
-                  leading: const Icon(Icons.dns_rounded, color: WoodTheme.walnut),
-                  title: const Text(
-                    'Online Sunucu Adresi',
-                    style: TextStyle(
-                      fontFamily: 'sans-serif',
-                      fontWeight: FontWeight.w700,
-                      color: WoodTheme.inkDark,
-                    ),
-                  ),
-                  subtitle: Text(
-                    s.serverUrl,
-                    style: const TextStyle(
-                      fontFamily: 'sans-serif',
-                      fontSize: 12,
-                      color: WoodTheme.inkMuted,
-                    ),
-                  ),
-                  trailing: const Icon(Icons.edit_rounded,
-                      size: 18, color: WoodTheme.inkMuted),
-                  onTap: _showServerUrlDialog,
                 ),
               ],
             ),
@@ -1163,7 +1224,7 @@ class _HeroWordChainStage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         color: WoodTheme.walnutDark,
@@ -1244,6 +1305,186 @@ class _HeroWordChainStage extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickMatchHeroCard extends StatefulWidget {
+  const _QuickMatchHeroCard({
+    required this.onlineWins,
+    required this.onTap,
+  });
+
+  final int onlineWins;
+  final VoidCallback onTap;
+
+  @override
+  State<_QuickMatchHeroCard> createState() => _QuickMatchHeroCardState();
+}
+
+class _QuickMatchHeroCardState extends State<_QuickMatchHeroCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lipHeight = _pressed ? 2.0 : 5.0;
+    final offsetY = _pressed ? 3.0 : 0.0;
+
+    return GestureDetector(
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) {
+        _setPressed(false);
+        widget.onTap();
+      },
+      onTapCancel: () => _setPressed(false),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 5),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 80),
+          transform: Matrix4.translationValues(0, offsetY, 0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: const Color(0xFF0B2217),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0B2217).withValues(alpha: 0.42),
+                blurRadius: _pressed ? 4 : 11,
+                offset: Offset(0, _pressed ? 2 : 5),
+              ),
+            ],
+          ),
+          padding: EdgeInsets.only(bottom: lipHeight),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(17),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1F543A), Color(0xFF133826)],
+              ),
+              border: Border.all(color: WoodTheme.goldGlow, width: 2.0),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        WoodTheme.goldGlow,
+                        WoodTheme.brass,
+                        WoodTheme.brassDark,
+                      ],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: WoodTheme.goldGlow.withValues(alpha: 0.4),
+                        blurRadius: 10,
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/mode_quick_match.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Online Hızlı Maç',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontSize: 17.5,
+                          fontWeight: FontWeight.w900,
+                          color: WoodTheme.parchmentLight,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        '1v1 rastgele rakip • 15→10 sn hızlanan tempo',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'sans-serif',
+                          fontSize: 11.5,
+                          color: Color(0xFFDCECE2),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: WoodTheme.goldGlow,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.emoji_events_rounded,
+                              size: 12,
+                              color: WoodTheme.walnutDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${widget.onlineWins} Galibiyet',
+                              style: const TextStyle(
+                                fontFamily: 'sans-serif',
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: WoodTheme.walnutDark,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [WoodTheme.goldGlow, WoodTheme.brass],
+                    ),
+                    border: Border.all(
+                      color: WoodTheme.parchmentLight,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    size: 24,
+                    color: WoodTheme.walnutDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

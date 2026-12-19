@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dort_harf/controllers/training_game_controller.dart';
+import 'package:dort_harf/models/cloud_models.dart';
 import 'package:dort_harf/models/game_result.dart';
 import 'package:dort_harf/models/joker_type.dart';
 import 'package:dort_harf/models/rank_tier.dart';
@@ -379,13 +380,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Clean HomeScreen without bot mention and without cycling HAVA demo tiles
+        // Clean HomeScreen without bot mention and with Rewarded Ad card
         expect(find.textContaining('akıllı bot'), findsNothing);
         expect(find.textContaining('15→10 sn hızlanan tempo'), findsOneWidget);
         expect(find.text('Online Hızlı Maç'), findsOneWidget);
         expect(find.text('Arkadaşla Oyna'), findsOneWidget);
         expect(find.text('Antreman Modu'), findsOneWidget);
         expect(find.text('Günün Kelimesi'), findsOneWidget);
+        expect(find.text('Ödüllü Reklam İzle'), findsOneWidget);
         expect(find.text('Oyna'), findsOneWidget);
         expect(find.text('Sıralama'), findsOneWidget);
         expect(find.text('Mağaza'), findsOneWidget);
@@ -428,12 +430,16 @@ void main() {
         expect(storage.jokerCount(JokerType.pass), 4);
         expect(tester.takeException(), isNull);
 
-        // Switch to Profil tab -> verify Cloud Linking & Settings only
+        // Switch to Profil tab -> verify clean permanent profile (no link buttons, server URL, or edit pencil)
         await tester.tap(find.text('Profil'));
         await tester.pumpAndSettle();
-        expect(find.text('Google Bağla'), findsOneWidget);
-        expect(find.text('Apple Bağla'), findsOneWidget);
+        expect(find.text('Google Bağla'), findsNothing);
+        expect(find.text('Apple Bağla'), findsNothing);
+        expect(find.text('Online Sunucu Adresi'), findsNothing);
+        expect(find.byTooltip('Adı Düzenle'), findsNothing);
         expect(find.text('Ses Efektleri'), findsOneWidget);
+        expect(find.text('Titreşim (Haptic)'), findsOneWidget);
+        expect(find.text('Gizlilik Politikası'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         monetization.dispose();
@@ -500,7 +506,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('YENİ RÜTBE KAZANILDI!'), findsOneWidget);
-      expect(find.text('Harf Avcısı'), findsWidgets);
+      expect(find.text('Hece Çırağı'), findsWidgets);
       expect(sound.rankUpPlayCount, 1);
 
       await tester.tap(find.text('Harika, Devam Et!'));
@@ -583,6 +589,98 @@ void main() {
       expect(deleteCalled, isTrue);
       expect(storage.hasUsername, isFalse);
       expect(storage.akce, 100);
+      expect(tester.takeException(), isNull);
+
+      monetization.dispose();
+      cloud.dispose();
+      sound.dispose();
+    });
+  });
+
+  group('v1.0.1 Polish: 15 Ranks, 12 Avatars, Interstitial Cadence & Onboarding', () {
+    test('has 15 ordered ranks up to Efsane Lügat', () {
+      expect(RankTier.all.length, 15);
+      expect(RankTier.fromTrophies(0).name, 'Acemi');
+      expect(RankTier.fromTrophies(60).name, 'Hece Çırağı');
+      expect(RankTier.fromTrophies(3500).name, 'Efsane Lügat');
+    });
+
+    test('has 12 avatars and all new image assets exist on disk', () {
+      expect(AvatarOption.all.length, 12);
+      expect(File('assets/images/home_showcase_banner.jpg').existsSync(), isTrue);
+      for (final opt in AvatarOption.all) {
+        expect(
+          File('assets/images/avatar_${opt.id}.jpg').existsSync(),
+          isTrue,
+          reason: 'Missing avatar asset for ${opt.id}',
+        );
+      }
+    });
+
+    test('interstitial cadence shows on game 1, skips next 5, then shows on game 7 & 13', () async {
+      expect(MonetizationService.shouldShowInterstitialForGame(0), isFalse);
+      expect(MonetizationService.shouldShowInterstitialForGame(1), isTrue);
+      for (var g = 2; g <= 6; g++) {
+        expect(MonetizationService.shouldShowInterstitialForGame(g), isFalse);
+      }
+      expect(MonetizationService.shouldShowInterstitialForGame(7), isTrue);
+      for (var g = 8; g <= 12; g++) {
+        expect(MonetizationService.shouldShowInterstitialForGame(g), isFalse);
+      }
+      expect(MonetizationService.shouldShowInterstitialForGame(13), isTrue);
+
+      final storage = StorageService.inMemory();
+      expect(await storage.incrementCompletedGamesForAd(), 1);
+      expect(await storage.incrementCompletedGamesForAd(), 2);
+      await storage.resetAllUserData();
+      expect(storage.completedGamesForAd, 0);
+    });
+
+    testWidgets('onboarding dialog lets new user pick from 12 avatars and saves permanent name',
+        (tester) async {
+      final storage = StorageService.inMemory();
+      await storage.setSoundEnabled(false);
+      await storage.setHapticsEnabled(false);
+      final sound = SoundService.silent(storage);
+      final mockHttp = MockClient((_) async => http.Response(jsonEncode({'ok': true}), 200));
+      final cloud = CloudService(storage: storage, httpClient: mockHttp);
+      final monetization = MonetizationService(
+        storage: storage,
+        cloud: cloud,
+        httpClient: mockHttp,
+      );
+
+      tester.view.physicalSize = const Size(420, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: WoodTheme.materialTheme,
+          home: HomeScreen(
+            dictionary: dictionary,
+            storage: storage,
+            sound: sound,
+            cloud: cloud,
+            monetization: monetization,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dört Harf\'e Hoş Geldin!'), findsOneWidget);
+      expect(find.text('Profil Simgeni Seç (12 Seçenek)'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'TestUsta');
+      await tester.ensureVisible(find.byKey(const ValueKey('onboarding_avatar_owl')));
+      await tester.tap(find.byKey(const ValueKey('onboarding_avatar_owl')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Oyuna Başla'));
+      await tester.pumpAndSettle();
+
+      expect(storage.username, 'TestUsta');
+      expect(storage.avatarId, 'owl');
       expect(tester.takeException(), isNull);
 
       monetization.dispose();

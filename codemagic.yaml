@@ -43,6 +43,7 @@ workflows:
           if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"; fi
           if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
           if [ -n "$ADMOB_IOS_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_REWARDED_ID=$ADMOB_IOS_REWARDED_ID"; fi
+          if [ -n "$ADMOB_IOS_INTERSTITIAL_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_INTERSTITIAL_ID=$ADMOB_IOS_INTERSTITIAL_ID"; fi
           if [ -n "$REVENUECAT_IOS_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY"; fi
           BUILD_NUM=$((PROJECT_BUILD_NUMBER + 1))
           flutter build ipa --release \

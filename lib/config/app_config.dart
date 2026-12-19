@@ -35,6 +35,16 @@ class AppConfig {
     defaultValue: 'ca-app-pub-3940256099942544/1712485313',
   );
 
+  // Google AdMob Interstitial Ad Unit IDs (default to Google's official test IDs!)
+  static const String admobAndroidInterstitialUnitId = String.fromEnvironment(
+    'ADMOB_ANDROID_INTERSTITIAL_ID',
+    defaultValue: 'ca-app-pub-3940256099942544/1033173712',
+  );
+  static const String admobIosInterstitialUnitId = String.fromEnvironment(
+    'ADMOB_IOS_INTERSTITIAL_ID',
+    defaultValue: 'ca-app-pub-3940256099942544/4411468910',
+  );
+
   // RevenueCat Public SDK API Keys
   static const String revenueCatAndroidKey = String.fromEnvironment(
     'REVENUECAT_ANDROID_KEY',

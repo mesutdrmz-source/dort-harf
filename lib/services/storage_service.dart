@@ -33,6 +33,7 @@ class StorageService extends ChangeNotifier {
   static const _kJokersInitialized = 'jokers_initialized_v1';
   static const _kSelectedLoadout = 'selected_online_loadout';
   static const _kServerUrl = 'online_server_url';
+  static const _kCompletedGamesForAd = 'completed_games_for_ad_count';
 
   static const String defaultServerUrl = AppConfig.serverUrl;
 
@@ -148,6 +149,14 @@ class StorageService extends ChangeNotifier {
 
   bool get soundEnabled => _getBool(_kSoundEnabled, true);
   bool get hapticsEnabled => _getBool(_kHapticsEnabled, true);
+  int get completedGamesForAd => _getInt(_kCompletedGamesForAd, 0);
+
+  /// Increments and returns the 1-based count of completed games for interstitial pacing.
+  Future<int> incrementCompletedGamesForAd() async {
+    final next = completedGamesForAd + 1;
+    await _setInt(_kCompletedGamesForAd, next);
+    return next;
+  }
 
   String get serverUrl {
     final stored = _getString(_kServerUrl, defaultServerUrl).trim();

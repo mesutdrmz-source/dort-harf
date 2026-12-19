@@ -170,7 +170,20 @@ function sanitizeUsername(name?: string): string {
 }
 
 function sanitizeAvatar(avatarId?: string): string {
-  const allowed = new Set(['quill', 'tile', 'oak', 'compass', 'trophy', 'book']);
+  const allowed = new Set([
+    'quill',
+    'tile',
+    'oak',
+    'compass',
+    'trophy',
+    'book',
+    'owl',
+    'crown',
+    'hourglass',
+    'lantern',
+    'key',
+    'scroll',
+  ]);
   if (avatarId && allowed.has(avatarId)) return avatarId;
   return 'quill';
 }

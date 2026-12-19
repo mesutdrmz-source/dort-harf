@@ -62,6 +62,42 @@ class AvatarOption {
       icon: Icons.menu_book_rounded,
       color: Color(0xFF7A3E48),
     ),
+    AvatarOption(
+      id: 'owl',
+      label: 'Baykuş',
+      icon: Icons.psychology_alt_rounded,
+      color: Color(0xFF5D4037),
+    ),
+    AvatarOption(
+      id: 'crown',
+      label: 'Taç',
+      icon: Icons.workspace_premium_rounded,
+      color: Color(0xFF8B1E24),
+    ),
+    AvatarOption(
+      id: 'hourglass',
+      label: 'Kum Saati',
+      icon: Icons.hourglass_bottom_rounded,
+      color: Color(0xFF9C662C),
+    ),
+    AvatarOption(
+      id: 'lantern',
+      label: 'Fener',
+      icon: Icons.light_mode_rounded,
+      color: Color(0xFF6E502B),
+    ),
+    AvatarOption(
+      id: 'key',
+      label: 'Anahtar',
+      icon: Icons.vpn_key_rounded,
+      color: Color(0xFF1F4E35),
+    ),
+    AvatarOption(
+      id: 'scroll',
+      label: 'Parşömen',
+      icon: Icons.history_edu_rounded,
+      color: Color(0xFF6B3E26),
+    ),
   ];
 
   static AvatarOption byId(String id) {

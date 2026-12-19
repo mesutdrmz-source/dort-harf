@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/online_models.dart';
 import '../services/dictionary_service.dart';
+import '../services/monetization_service.dart';
 import '../services/online_match_service.dart';
 import '../services/sound_service.dart';
 import '../services/storage_service.dart';
@@ -23,6 +24,7 @@ class OnlineGameOverScreen extends StatefulWidget {
     required this.dictionary,
     required this.storage,
     required this.sound,
+    this.monetization,
   });
 
   final OnlineMatchService service;
@@ -30,6 +32,7 @@ class OnlineGameOverScreen extends StatefulWidget {
   final DictionaryService dictionary;
   final StorageService storage;
   final SoundService sound;
+  final MonetizationService? monetization;
 
   @override
   State<OnlineGameOverScreen> createState() => _OnlineGameOverScreenState();
@@ -44,15 +47,22 @@ class _OnlineGameOverScreenState extends State<OnlineGameOverScreen> {
     widget.service.addListener(_onServiceUpdate);
     final promotion = widget.service.takeRankPromotion();
     if (promotion != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
-        RankUpDialog.show(
+        await RankUpDialog.show(
           context,
           fromRank: promotion.from,
           toRank: promotion.to,
           trophies: widget.storage.trophies,
           sound: widget.sound,
         );
+        if (!mounted) return;
+        widget.monetization?.maybeShowInterstitialAfterGame();
+      });
+    } else {
+      Future<void>.delayed(const Duration(milliseconds: 350), () {
+        if (!mounted) return;
+        widget.monetization?.maybeShowInterstitialAfterGame();
       });
     }
   }
@@ -72,6 +82,7 @@ class _OnlineGameOverScreenState extends State<OnlineGameOverScreen> {
               dictionary: widget.dictionary,
               storage: widget.storage,
               sound: widget.sound,
+              monetization: widget.monetization,
             ),
           ),
         );
@@ -476,6 +487,7 @@ class _OnlineGameOverScreenState extends State<OnlineGameOverScreen> {
                               dictionary: widget.dictionary,
                               storage: widget.storage,
                               sound: widget.sound,
+                              monetization: widget.monetization,
                             ),
                           ),
                         );

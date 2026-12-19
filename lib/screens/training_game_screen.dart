@@ -7,6 +7,7 @@ import '../models/game_result.dart';
 import '../models/joker_type.dart';
 import '../services/cloud_service.dart';
 import '../services/dictionary_service.dart';
+import '../services/monetization_service.dart';
 import '../services/sound_service.dart';
 import '../services/storage_service.dart';
 import '../theme/wood_theme.dart';
@@ -26,6 +27,7 @@ class TrainingGameScreen extends StatefulWidget {
     required this.sound,
     required this.variant,
     this.cloud,
+    this.monetization,
     this.customStarterWord,
   });
 
@@ -34,6 +36,7 @@ class TrainingGameScreen extends StatefulWidget {
   final SoundService sound;
   final TrainingModeVariant variant;
   final CloudService? cloud;
+  final MonetizationService? monetization;
   final String? customStarterWord;
 
   @override
@@ -128,6 +131,8 @@ class _TrainingGameScreenState extends State<TrainingGameScreen>
               dictionary: widget.dictionary,
               storage: widget.storage,
               sound: widget.sound,
+              cloud: widget.cloud,
+              monetization: widget.monetization,
             ),
           ),
         );
