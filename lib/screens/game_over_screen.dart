@@ -40,7 +40,7 @@ class _GameOverScreenState extends State<GameOverScreen> {
   @override
   void initState() {
     super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 350), () {
+    Future<void>.delayed(const Duration(milliseconds: 550), () {
       if (!mounted) return;
       widget.monetization?.maybeShowInterstitialAfterGame();
     });

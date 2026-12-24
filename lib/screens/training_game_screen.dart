@@ -83,6 +83,7 @@ class _TrainingGameScreenState extends State<TrainingGameScreen>
 
     _controller.addListener(_onControllerUpdate);
     _controller.startTimer();
+    widget.monetization?.prepareInterstitialIfNextGameShows();
   }
 
   void _onControllerUpdate() {

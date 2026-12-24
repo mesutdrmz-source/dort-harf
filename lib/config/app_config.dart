@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Centralized Phase 3 runtime configuration via `--dart-define`.
 ///
 /// Running locally without any flags automatically uses safe dev/local modes
@@ -25,24 +27,75 @@ class AppConfig {
   static bool get hasSupabase =>
       supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
 
-  // Google AdMob Rewarded Ad Unit IDs (default to Google's official test IDs!)
-  static const String admobAndroidRewardedUnitId = String.fromEnvironment(
+  // Raw --dart-define values (empty when not provided)
+  static const String _envAndroidRewarded = String.fromEnvironment(
     'ADMOB_ANDROID_REWARDED_ID',
-    defaultValue: 'ca-app-pub-3940256099942544/5224354917',
+    defaultValue: '',
   );
-  static const String admobIosRewardedUnitId = String.fromEnvironment(
+  static const String _envIosRewarded = String.fromEnvironment(
     'ADMOB_IOS_REWARDED_ID',
-    defaultValue: 'ca-app-pub-3940256099942544/1712485313',
+    defaultValue: '',
+  );
+  static const String _envAndroidInterstitial = String.fromEnvironment(
+    'ADMOB_ANDROID_INTERSTITIAL_ID',
+    defaultValue: '',
+  );
+  static const String _envIosInterstitial = String.fromEnvironment(
+    'ADMOB_IOS_INTERSTITIAL_ID',
+    defaultValue: '',
   );
 
-  // Google AdMob Interstitial Ad Unit IDs (default to Google's official test IDs!)
-  static const String admobAndroidInterstitialUnitId = String.fromEnvironment(
-    'ADMOB_ANDROID_INTERSTITIAL_ID',
-    defaultValue: 'ca-app-pub-3940256099942544/1033173712',
+  // Official Google test Ad Unit IDs (always used in debug/dev when no env is set)
+  static const String _testAndroidRewarded =
+      'ca-app-pub-3940256099942544/5224354917';
+  static const String _testIosRewarded =
+      'ca-app-pub-3940256099942544/1712485313';
+  static const String _testAndroidInterstitial =
+      'ca-app-pub-3940256099942544/1033173712';
+  static const String _testIosInterstitial =
+      'ca-app-pub-3940256099942544/4411468910';
+
+  // Verified live iOS AdMob Ad Unit IDs (public identifiers, release fallback)
+  static const String _liveIosRewarded =
+      'ca-app-pub-2404119063400566/3787060435';
+  static const String _liveIosInterstitial =
+      'ca-app-pub-2404119063400566/3851984512';
+
+  static String _resolveAdUnitId({
+    required String envValue,
+    required String testFallback,
+    String? releaseFallback,
+  }) {
+    final cleaned = envValue.trim();
+    if (cleaned.startsWith('ca-app-pub-') && cleaned.contains('/')) {
+      return cleaned;
+    }
+    if (kReleaseMode && releaseFallback != null) {
+      return releaseFallback;
+    }
+    return testFallback;
+  }
+
+  // Google AdMob Rewarded Ad Unit IDs
+  static String get admobAndroidRewardedUnitId => _resolveAdUnitId(
+    envValue: _envAndroidRewarded,
+    testFallback: _testAndroidRewarded,
   );
-  static const String admobIosInterstitialUnitId = String.fromEnvironment(
-    'ADMOB_IOS_INTERSTITIAL_ID',
-    defaultValue: 'ca-app-pub-3940256099942544/4411468910',
+  static String get admobIosRewardedUnitId => _resolveAdUnitId(
+    envValue: _envIosRewarded,
+    testFallback: _testIosRewarded,
+    releaseFallback: _liveIosRewarded,
+  );
+
+  // Google AdMob Interstitial Ad Unit IDs
+  static String get admobAndroidInterstitialUnitId => _resolveAdUnitId(
+    envValue: _envAndroidInterstitial,
+    testFallback: _testAndroidInterstitial,
+  );
+  static String get admobIosInterstitialUnitId => _resolveAdUnitId(
+    envValue: _envIosInterstitial,
+    testFallback: _testIosInterstitial,
+    releaseFallback: _liveIosInterstitial,
   );
 
   // RevenueCat Public SDK API Keys

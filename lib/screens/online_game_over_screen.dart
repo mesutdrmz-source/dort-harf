@@ -60,7 +60,7 @@ class _OnlineGameOverScreenState extends State<OnlineGameOverScreen> {
         widget.monetization?.maybeShowInterstitialAfterGame();
       });
     } else {
-      Future<void>.delayed(const Duration(milliseconds: 350), () {
+      Future<void>.delayed(const Duration(milliseconds: 550), () {
         if (!mounted) return;
         widget.monetization?.maybeShowInterstitialAfterGame();
       });

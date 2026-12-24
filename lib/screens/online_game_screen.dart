@@ -72,6 +72,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen>
     );
 
     widget.service.addListener(_onUpdate);
+    widget.monetization?.prepareInterstitialIfNextGameShows();
   }
 
   void _onUpdate() {

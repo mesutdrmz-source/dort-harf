@@ -29,9 +29,13 @@ class MonetizationService extends ChangeNotifier {
   bool _revenueCatReady = false;
   bool _isLoadingAd = false;
   bool _isLoadingInterstitial = false;
+  bool _pendingInterstitialRetry = false;
   bool _isPurchasing = false;
   RewardedAd? _rewardedAd;
   InterstitialAd? _interstitialAd;
+  DateTime? _interstitialLoadedAt;
+  Completer<RewardedAd?>? _rewardedLoadCompleter;
+  Completer<InterstitialAd?>? _interstitialLoadCompleter;
 
   List<AkcePackProduct> _akcePacks = const [
     AkcePackProduct(
@@ -92,10 +96,10 @@ class MonetizationService extends ChangeNotifier {
           ? AppConfig.admobIosInterstitialUnitId
           : AppConfig.admobAndroidInterstitialUnitId;
 
-  /// Shows an interstitial on game #1, skips the next 5 (#2..#6), shows on #7, etc.
+  /// Shows an interstitial on game #1, skips #2, shows on #3, skips #4, etc.
   static bool shouldShowInterstitialForGame(int completedGameNumber) {
     if (completedGameNumber <= 0) return false;
-    return (completedGameNumber - 1) % 6 == 0;
+    return completedGameNumber.isOdd;
   }
 
   Future<void> initialize() async {
@@ -109,19 +113,45 @@ class MonetizationService extends ChangeNotifier {
     try {
       await MobileAds.instance.initialize();
       _adMobReady = true;
-      _preloadRewardedAd();
-      _preloadInterstitialAd();
       notifyListeners();
     } catch (_) {
       _adMobReady = false;
     }
   }
 
-  void _preloadInterstitialAd() {
-    if (!_adMobReady || _interstitialAd != null || _isLoadingInterstitial) {
+  bool get _hasFreshInterstitial {
+    if (_interstitialAd == null || _interstitialLoadedAt == null) return false;
+    return DateTime.now().difference(_interstitialLoadedAt!) <
+        const Duration(minutes: 50);
+  }
+
+  /// Preloads an interstitial only when the upcoming match is eligible to show one.
+  /// Avoids wasteful app-launch ad requests that lower AdMob Show Rate.
+  void prepareInterstitialIfNextGameShows() {
+    if (!_adMobReady) return;
+    final nextGameNumber = storage.completedGamesForAd + 1;
+    if (!shouldShowInterstitialForGame(nextGameNumber) &&
+        !_pendingInterstitialRetry) {
       return;
     }
+    _loadInterstitialAd();
+  }
+
+  Future<InterstitialAd?> _loadInterstitialAd() {
+    if (!_adMobReady) return Future.value(null);
+    if (_hasFreshInterstitial) return Future.value(_interstitialAd);
+    if (_interstitialAd != null) {
+      _interstitialAd?.dispose();
+      _interstitialAd = null;
+      _interstitialLoadedAt = null;
+    }
+    if (_isLoadingInterstitial && _interstitialLoadCompleter != null) {
+      return _interstitialLoadCompleter!.future;
+    }
+
     _isLoadingInterstitial = true;
+    final completer = Completer<InterstitialAd?>();
+    _interstitialLoadCompleter = completer;
 
     InterstitialAd.load(
       adUnitId: _interstitialAdUnitId,
@@ -129,54 +159,89 @@ class MonetizationService extends ChangeNotifier {
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
           _interstitialAd = ad;
+          _interstitialLoadedAt = DateTime.now();
           _isLoadingInterstitial = false;
+          if (!completer.isCompleted) completer.complete(ad);
         },
         onAdFailedToLoad: (_) {
           _interstitialAd = null;
+          _interstitialLoadedAt = null;
           _isLoadingInterstitial = false;
+          if (!completer.isCompleted) completer.complete(null);
         },
       ),
     );
+    return completer.future;
   }
 
-  /// Records a completed match/run and shows an interstitial ad on the 1st game,
-  /// then skips the next 5 games (shows on 1st, 7th, 13th, ...).
+  /// Records a completed match/run and shows an interstitial on games 1, 3, 5, 7...
+  /// If an eligible ad is not ready yet, waits briefly and retries on the next match
+  /// instead of silently skipping a full cycle.
   Future<bool> maybeShowInterstitialAfterGame() async {
     final gameNum = await storage.incrementCompletedGamesForAd();
-    if (!shouldShowInterstitialForGame(gameNum)) {
-      if (_adMobReady && _interstitialAd == null) {
-        _preloadInterstitialAd();
-      }
+    final shouldShow =
+        shouldShowInterstitialForGame(gameNum) || _pendingInterstitialRetry;
+    if (!shouldShow) {
+      return false;
+    }
+    if (!_adMobReady) {
+      _pendingInterstitialRetry = true;
       return false;
     }
 
-    if (_adMobReady && _interstitialAd != null) {
-      final ad = _interstitialAd!;
-      _interstitialAd = null;
-      ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdDismissedFullScreenContent: (ad) {
-          ad.dispose();
-          _preloadInterstitialAd();
-        },
-        onAdFailedToShowFullScreenContent: (ad, _) {
-          ad.dispose();
-          _preloadInterstitialAd();
-        },
-      );
-      await ad.show();
-      return true;
+    InterstitialAd? ad = _hasFreshInterstitial ? _interstitialAd : null;
+    if (ad == null) {
+      try {
+        ad = await _loadInterstitialAd().timeout(
+          const Duration(milliseconds: 2500),
+          onTimeout: () => null,
+        );
+      } catch (_) {
+        ad = null;
+      }
     }
 
-    if (_adMobReady) {
-      _preloadInterstitialAd();
+    if (ad == null) {
+      _pendingInterstitialRetry = true;
+      return false;
     }
-    return false;
+
+    _interstitialAd = null;
+    _interstitialLoadedAt = null;
+    final showCompleter = Completer<bool>();
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdShowedFullScreenContent: (_) {
+        _pendingInterstitialRetry = false;
+        if (!showCompleter.isCompleted) showCompleter.complete(true);
+      },
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        if (!showCompleter.isCompleted) showCompleter.complete(true);
+      },
+      onAdFailedToShowFullScreenContent: (ad, _) {
+        ad.dispose();
+        _pendingInterstitialRetry = true;
+        if (!showCompleter.isCompleted) showCompleter.complete(false);
+      },
+    );
+    await ad.show();
+    return showCompleter.future.timeout(
+      const Duration(seconds: 2),
+      onTimeout: () => true,
+    );
   }
 
-  void _preloadRewardedAd() {
-    if (!_adMobReady || _rewardedAd != null || _isLoadingAd) return;
+  Future<RewardedAd?> _loadRewardedAd() {
+    if (!_adMobReady) return Future.value(null);
+    if (_rewardedAd != null) return Future.value(_rewardedAd);
+    if (_isLoadingAd && _rewardedLoadCompleter != null) {
+      return _rewardedLoadCompleter!.future;
+    }
+
     _isLoadingAd = true;
     notifyListeners();
+    final completer = Completer<RewardedAd?>();
+    _rewardedLoadCompleter = completer;
 
     RewardedAd.load(
       adUnitId: _rewardedAdUnitId,
@@ -189,14 +254,17 @@ class MonetizationService extends ChangeNotifier {
             ServerSideVerificationOptions(userId: storage.playerId),
           );
           notifyListeners();
+          if (!completer.isCompleted) completer.complete(ad);
         },
         onAdFailedToLoad: (_) {
           _rewardedAd = null;
           _isLoadingAd = false;
           notifyListeners();
+          if (!completer.isCompleted) completer.complete(null);
         },
       ),
     );
+    return completer.future;
   }
 
   Future<void> _initRevenueCat() async {
@@ -250,66 +318,79 @@ class MonetizationService extends ChangeNotifier {
   }
 
   /// Shows a real AdMob Rewarded Ad on mobile (with SSV userId),
-  /// or claims a server-verified dev rewarded ad on Web / simulator.
+  /// loading on-demand so we never burn unused app-launch requests.
+  /// Falls back to server dev reward on Web / simulator.
   Future<RewardGrantResult> watchRewardedAdForRandomJoker() async {
-    if (_adMobReady && _rewardedAd != null) {
-      final ad = _rewardedAd!;
-      _rewardedAd = null;
-      final completer = Completer<bool>();
-
-      ad.fullScreenContentCallback = FullScreenContentCallback(
-        onAdDismissedFullScreenContent: (ad) {
-          ad.dispose();
-          _preloadRewardedAd();
-          if (!completer.isCompleted) completer.complete(false);
-        },
-        onAdFailedToShowFullScreenContent: (ad, _) {
-          ad.dispose();
-          _preloadRewardedAd();
-          if (!completer.isCompleted) completer.complete(false);
-        },
-      );
-
-      await ad.show(
-        onUserEarnedReward: (_, _) {
-          if (!completer.isCompleted) completer.complete(true);
-        },
-      );
-
-      final earned = await completer.future;
-      if (!earned) {
-        return const RewardGrantResult(
-          success: false,
-          message: 'Reklam sonuna kadar izlenmediği için ödül verilmedi.',
-        );
+    if (_adMobReady) {
+      RewardedAd? ad = _rewardedAd;
+      if (ad == null) {
+        try {
+          ad = await _loadRewardedAd().timeout(
+            const Duration(seconds: 7),
+            onTimeout: () => null,
+          );
+        } catch (_) {
+          ad = null;
+        }
       }
 
-      await Future<void>.delayed(const Duration(milliseconds: 900));
-      var synced = await cloud.syncProfile();
-      if (!synced) {
-        await Future<void>.delayed(const Duration(milliseconds: 1200));
-        synced = await cloud.syncProfile();
-      }
-      if (synced) {
-        return const RewardGrantResult(
-          success: true,
-          message: 'Ödüllü reklam doğrulandı! Rastgele +1 joker çantana eklendi.',
+      if (ad != null) {
+        _rewardedAd = null;
+        final completer = Completer<bool>();
+
+        ad.fullScreenContentCallback = FullScreenContentCallback(
+          onAdDismissedFullScreenContent: (ad) {
+            ad.dispose();
+            if (!completer.isCompleted) completer.complete(false);
+          },
+          onAdFailedToShowFullScreenContent: (ad, _) {
+            ad.dispose();
+            if (!completer.isCompleted) completer.complete(false);
+          },
         );
-      }
-      if (kReleaseMode && isMobilePlatform) {
-        return const RewardGrantResult(
-          success: true,
-          message:
-              'Reklam tamamlandı! Jokerin birkaç saniye içinde hesabına yansıyacaktır.',
+
+        await ad.show(
+          onUserEarnedReward: (_, _) {
+            if (!completer.isCompleted) completer.complete(true);
+          },
         );
+
+        final earned = await completer.future;
+        if (!earned) {
+          return const RewardGrantResult(
+            success: false,
+            message: 'Reklam sonuna kadar izlenmediği için ödül verilmedi.',
+          );
+        }
+
+        await Future<void>.delayed(const Duration(milliseconds: 900));
+        var synced = await cloud.syncProfile();
+        if (!synced) {
+          await Future<void>.delayed(const Duration(milliseconds: 1200));
+          synced = await cloud.syncProfile();
+        }
+        if (synced) {
+          return const RewardGrantResult(
+            success: true,
+            message:
+                'Ödüllü reklam doğrulandı! Rastgele +1 joker çantana eklendi.',
+          );
+        }
+        if (kReleaseMode && isMobilePlatform) {
+          return const RewardGrantResult(
+            success: true,
+            message:
+                'Reklam tamamlandı! Jokerin birkaç saniye içinde hesabına yansıyacaktır.',
+          );
+        }
       }
     }
 
     if (kReleaseMode && isMobilePlatform) {
-      _preloadRewardedAd();
       return const RewardGrantResult(
         success: false,
-        message: 'Ödüllü reklam şu an hazırlanıyor, birkaç saniye sonra tekrar dene.',
+        message:
+            'Ödüllü reklam şu an yüklenemedi, birkaç saniye sonra tekrar dene.',
       );
     }
 

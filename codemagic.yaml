@@ -39,15 +39,15 @@ workflows:
       - name: Build signed iOS IPA
         script: |
           DEFINES=""
-          if [ -n "$SERVER_URL" ]; then DEFINES="$DEFINES --dart-define=SERVER_URL=$SERVER_URL"; fi
-          if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$SUPABASE_URL"; fi
-          if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"; fi
-          if [ -n "$ADMOB_IOS_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_REWARDED_ID=$ADMOB_IOS_REWARDED_ID"; fi
-          if [ -n "$ADMOB_IOS_INTERSTITIAL_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_INTERSTITIAL_ID=$ADMOB_IOS_INTERSTITIAL_ID"; fi
-          if [ -n "$REVENUECAT_IOS_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY"; fi
+          if [ -n "$SERVER_URL" ]; then DEFINES="$DEFINES --dart-define=SERVER_URL=$(printf '%s' "$SERVER_URL" | tr -d '[:space:]')"; fi
+          if [ -n "$SUPABASE_URL" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_URL=$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]')"; fi
+          if [ -n "$SUPABASE_ANON_KEY" ]; then DEFINES="$DEFINES --dart-define=SUPABASE_ANON_KEY=$(printf '%s' "$SUPABASE_ANON_KEY" | tr -d '[:space:]')"; fi
+          if [ -n "$ADMOB_IOS_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_REWARDED_ID=$(printf '%s' "$ADMOB_IOS_REWARDED_ID" | tr -d '[:space:]')"; fi
+          if [ -n "$ADMOB_IOS_INTERSTITIAL_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_INTERSTITIAL_ID=$(printf '%s' "$ADMOB_IOS_INTERSTITIAL_ID" | tr -d '[:space:]')"; fi
+          if [ -n "$REVENUECAT_IOS_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_IOS_KEY=$(printf '%s' "$REVENUECAT_IOS_KEY" | tr -d '[:space:]')"; fi
           BUILD_NUM=$((PROJECT_BUILD_NUMBER + 1))
           flutter build ipa --release \
-            --build-name=1.0.1 \
+            --build-name=1.0.2 \
             --build-number="$BUILD_NUM" \
             --export-options-plist=/Users/builder/export_options.plist \
             $DEFINES
