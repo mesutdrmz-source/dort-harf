@@ -36,7 +36,9 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
   @override
   void initState() {
     super.initState();
-    _loadCurrentBoard();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadCurrentBoard();
+    });
   }
 
   LeaderboardKind? get _activeKind {
@@ -56,6 +58,9 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
     final kind = _activeKind;
     if (kind == null) return;
     setState(() => _loading = true);
+    if (!widget.cloud.serverReachable) {
+      await widget.cloud.syncProfile();
+    }
     await widget.cloud.fetchLeaderboard(kind);
     if (mounted) setState(() => _loading = false);
   }

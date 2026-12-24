@@ -163,7 +163,7 @@ class CloudService extends ChangeNotifier {
               'jokers': storage.jokerCountsMap,
             }),
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         final data =
@@ -211,7 +211,7 @@ class CloudService extends ChangeNotifier {
               'totalWords': storage.totalWordsProduced,
             }),
           )
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 20));
     } catch (_) {
       // Safe to fail silently offline; local record is already stored
     }
@@ -229,7 +229,7 @@ class CloudService extends ChangeNotifier {
         },
       );
 
-      final response = await _http.get(uri).timeout(const Duration(seconds: 4));
+      final response = await _http.get(uri).timeout(const Duration(seconds: 20));
       if (response.statusCode == 200) {
         final json =
             jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;

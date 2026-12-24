@@ -85,6 +85,7 @@ export function createGameServer(
       status: 'ok',
       service: 'dort-harf-server',
       storageMode: store.isSupabaseConfigured ? 'supabase' : 'local',
+      lastSupabaseError: store.lastSupabaseError,
       ...manager.stats,
     });
   });

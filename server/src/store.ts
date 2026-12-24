@@ -192,6 +192,7 @@ export class DataStore {
   private readonly supabase: SupabaseClient | null;
   private readonly persistPath: string | null;
   private data: PersistedLocalData;
+  public lastSupabaseError: string | null = null;
 
   constructor(options: DataStoreOptions = {}) {
     const url = (options.supabaseUrl ?? process.env.SUPABASE_URL ?? '').trim();
@@ -734,18 +735,45 @@ export class DataStore {
             .order('online_wins', { ascending: false })
             .limit(limit);
 
-          if (!error && data) {
-            const entries: LeaderboardEntry[] = data.map((row, idx) => ({
-              rank: idx + 1,
-              userId: row.id,
-              username: row.username ?? 'Misafir',
-              avatarId: row.avatar_id ?? 'quill',
-              rankName: rankNameFromTrophies(row.trophies ?? 0),
-              score: row.trophies ?? 0,
-              trophies: row.trophies ?? 0,
-              wins: row.online_wins ?? 0,
-              matches: row.online_matches ?? 0,
-            }));
+          if (error) {
+            this.lastSupabaseError = error.message;
+            console.error('[DataStore] Supabase global leaderboard error:', error.message);
+          } else if (data) {
+            this.lastSupabaseError = null;
+            const byId = new Map<string, LeaderboardEntry>();
+            for (const row of data) {
+              byId.set(row.id, {
+                rank: 0,
+                userId: row.id,
+                username: row.username ?? 'Misafir',
+                avatarId: row.avatar_id ?? 'quill',
+                rankName: rankNameFromTrophies(row.trophies ?? 0),
+                score: row.trophies ?? 0,
+                trophies: row.trophies ?? 0,
+                wins: row.online_wins ?? 0,
+                matches: row.online_matches ?? 0,
+              });
+            }
+            // Also merge active non-UUID local players so everyone appears together
+            for (const p of Object.values(this.data.profiles)) {
+              if (!byId.has(p.id)) {
+                byId.set(p.id, {
+                  rank: 0,
+                  userId: p.id,
+                  username: p.username,
+                  avatarId: p.avatarId,
+                  rankName: rankNameFromTrophies(p.trophies),
+                  score: p.trophies,
+                  trophies: p.trophies,
+                  wins: p.onlineWins,
+                  matches: p.onlineMatches,
+                });
+              }
+            }
+            const entries = Array.from(byId.values())
+              .sort((a, b) => b.trophies - a.trophies || b.wins - a.wins)
+              .slice(0, limit)
+              .map((e, idx) => ({ ...e, rank: idx + 1 }));
             const myEntry = options.userId
               ? entries.find((e) => e.userId === options.userId) ?? null
               : null;
