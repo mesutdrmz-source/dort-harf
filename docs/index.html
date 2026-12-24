@@ -3,28 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dört Harf: Kelime Zinciri</title>
+  <title>Dört Harf: Kelime Zinciri — App Store'dan Ücretsiz İndir</title>
+  <meta name="description" content="Sadece 1 harf değiştir, 4 harfli Türkçe kelime zincirini kur! Online 1v1 düello ve arkadaşınla özel oda modu şimdi App Store'da ücretsiz." />
+  <meta property="og:title" content="Dört Harf: Kelime Zinciri" />
+  <meta property="og:description" content="Sadece 1 harf değiştir, yeni kelimeyi bul! Online 1v1 düello & arkadaşınla özel oda şimdi App Store'da ücretsiz." />
+  <meta property="og:type" content="website" />
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px 16px;
-      background: #2C1B10;
+      padding: 20px 16px;
+      background: radial-gradient(circle at top, #432818 0%, #24140b 65%, #190d07 100%);
       color: #2B1A10;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .card {
-      max-width: 560px;
+      max-width: 480px;
       width: 100%;
       background: #FAF3E3;
-      border: 3px solid #C69342;
-      border-radius: 22px;
-      padding: 36px 28px;
+      border: 3px solid #D4A14B;
+      border-radius: 26px;
+      padding: 32px 24px 26px;
       text-align: center;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.52);
     }
     .tiles {
       display: inline-flex;
@@ -32,75 +37,181 @@
       margin-bottom: 14px;
     }
     .tile {
-      width: 52px;
-      height: 56px;
+      width: 54px;
+      height: 58px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(180deg, #E8C994, #D2A765);
+      background: linear-gradient(180deg, #EED09B, #D2A55F);
       border: 2px solid #8A5A2B;
-      border-radius: 10px;
+      border-radius: 12px;
       font-family: Georgia, serif;
-      font-size: 28px;
+      font-size: 29px;
       font-weight: 900;
       color: #2B1A10;
       box-shadow: 0 4px 0 #704721;
     }
     h1 {
       font-family: Georgia, serif;
-      font-size: 26px;
-      color: #3B2314;
-      margin: 8px 0 8px;
+      font-size: 27px;
+      color: #2E1A0E;
+      margin: 6px 0 8px;
+      line-height: 1.2;
     }
-    p {
-      color: #6B5342;
+    .lead {
+      color: #5C4332;
       font-size: 15px;
-      line-height: 1.6;
-      margin: 0 0 24px;
+      line-height: 1.55;
+      margin: 0 0 22px;
     }
-    .links {
+    .cta-wrap {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      margin-bottom: 20px;
     }
-    a.btn {
+    .appstore-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-decoration: none;
+      background: #0D0D0D;
+      color: #FFFFFF;
+      padding: 15px 22px;
+      border-radius: 16px;
+      border: 2px solid #3A3A3A;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .appstore-btn:active {
+      transform: scale(0.98);
+    }
+    .appstore-btn svg {
+      width: 28px;
+      height: 32px;
+      fill: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .appstore-text {
+      text-align: left;
+      line-height: 1.15;
+    }
+    .appstore-small {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #DCDCDC;
+    }
+    .appstore-big {
+      display: block;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .gold-cta {
       display: block;
       text-decoration: none;
-      padding: 13px 18px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 15px;
-      border: 2px solid #8A5A2B;
-      background: #5C3A21;
-      color: #FAF3E3;
+      background: linear-gradient(180deg, #EBC168 0%, #C68E2E 100%);
+      color: #26160C;
+      font-size: 17px;
+      font-weight: 900;
+      padding: 15px 20px;
+      border-radius: 15px;
+      border: 2px solid #FFF0C7;
+      box-shadow: 0 5px 0 #7E5317, 0 12px 22px rgba(92, 58, 33, 0.26);
     }
-    a.btn.secondary {
-      background: #F2E4C9;
-      color: #3B2314;
+    .pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 22px;
+    }
+    .pill {
+      background: #F0DFC1;
+      border: 1px solid #C99D59;
+      color: #4A2D18;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .divider {
+      height: 1px;
+      background: #E2CFAF;
+      margin: 0 0 16px;
+    }
+    .legal-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-size: 12.5px;
+    }
+    .legal-links a {
+      color: #7A5230;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .legal-links a:hover {
+      text-decoration: underline;
     }
     .footer {
-      margin-top: 24px;
-      font-size: 13px;
-      color: #6B5342;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #826A57;
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <div class="tiles">
+    <div class="tiles" aria-hidden="true">
       <div class="tile">D</div>
       <div class="tile">Ö</div>
       <div class="tile">R</div>
       <div class="tile">T</div>
     </div>
+
     <h1>Dört Harf: Kelime Zinciri</h1>
-    <p>Tek harf değiştir, TDK sözlüğünden yeni 4 harfli Türkçe kelimeler türet ve 1v1 online düellolarda rütbeni yükselt!</p>
-    <div class="links">
-      <a class="btn" href="./gizlilik_politikasi.html">Gizlilik Politikası (KVKK / GDPR)</a>
-      <a class="btn secondary" href="./kullanim_kosullari.html">Kullanım Koşulları</a>
-      <a class="btn secondary" href="./hesap_silme.html">Hesap ve Veri Silme</a>
+    <p class="lead">
+      Sadece <strong>1 harf değiştir</strong>, yeni Türkçe kelimeyi bul!
+      Online 1v1 düellolarda yarış veya özel oda koduyla arkadaşına meydan oku.
+    </p>
+
+    <div class="cta-wrap">
+      <a class="appstore-btn" href="https://apps.apple.com/tr/app/id6847594619" rel="noopener">
+        <svg viewBox="0 0 384 512" aria-hidden="true">
+          <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+        </svg>
+        <span class="appstore-text">
+          <span class="appstore-small">Ücretsiz İndir</span>
+          <span class="appstore-big">App Store</span>
+        </span>
+      </a>
+
+      <a class="gold-cta" href="https://apps.apple.com/tr/app/id6847594619" rel="noopener">
+        Hemen İndir ve Oyna →
+      </a>
     </div>
-    <div class="footer">Destek: <a href="mailto:destek@dortharf.app" style="color:#8A5A2B;">destek@dortharf.app</a></div>
+
+    <div class="pills">
+      <span class="pill">✓ %100 Ücretsiz</span>
+      <span class="pill">⚡ Online 1v1 Düello</span>
+      <span class="pill">🔑 Arkadaşla Özel Oda</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <nav class="legal-links" aria-label="Yasal bağlantılar">
+      <a href="./gizlilik_politikasi.html">Gizlilik Politikası</a>
+      <a href="./kullanim_kosullari.html">Kullanım Koşulları</a>
+      <a href="./hesap_silme.html">Hesap Silme</a>
+    </nav>
+
+    <div class="footer">
+      Destek: <a href="mailto:destek@dortharf.app" style="color:#7A5230;">destek@dortharf.app</a>
+    </div>
   </main>
 </body>
 </html>
