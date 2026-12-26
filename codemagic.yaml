@@ -45,9 +45,11 @@ workflows:
           if [ -n "$ADMOB_IOS_REWARDED_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_REWARDED_ID=$(printf '%s' "$ADMOB_IOS_REWARDED_ID" | tr -d '[:space:]')"; fi
           if [ -n "$ADMOB_IOS_INTERSTITIAL_ID" ]; then DEFINES="$DEFINES --dart-define=ADMOB_IOS_INTERSTITIAL_ID=$(printf '%s' "$ADMOB_IOS_INTERSTITIAL_ID" | tr -d '[:space:]')"; fi
           if [ -n "$REVENUECAT_IOS_KEY" ]; then DEFINES="$DEFINES --dart-define=REVENUECAT_IOS_KEY=$(printf '%s' "$REVENUECAT_IOS_KEY" | tr -d '[:space:]')"; fi
+          BUILD_NAME=$(grep '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/' | tr -d '[:space:]')
           BUILD_NUM=$((PROJECT_BUILD_NUMBER + 1))
+          echo "Building iOS IPA version ${BUILD_NAME} (build ${BUILD_NUM})..."
           flutter build ipa --release \
-            --build-name=1.0.2 \
+            --build-name="$BUILD_NAME" \
             --build-number="$BUILD_NUM" \
             --export-options-plist=/Users/builder/export_options.plist \
             $DEFINES
