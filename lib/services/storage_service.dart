@@ -68,6 +68,23 @@ class StorageService extends ChangeNotifier {
   static String _dailyBestKey(DateTime date) =>
       'daily_best_${DictionaryService.dailyDateKey(date)}';
 
+  /// ISO 8601 week key matching server (`YYYY-Www`), e.g. `2026-W52`.
+  static String isoWeekKey(DateTime date) {
+    final utc = DateTime.utc(date.year, date.month, date.day);
+    final dayNum = utc.weekday; // 1=Mon..7=Sun
+    final thursday = utc.add(Duration(days: 4 - dayNum));
+    final yearStart = DateTime.utc(thursday.year, 1, 1);
+    final weekNo = ((thursday.difference(yearStart).inDays + 1) / 7).ceil();
+    return '${thursday.year}-W${weekNo.toString().padLeft(2, '0')}';
+  }
+
+  static String _weeklyTrophiesKey(DateTime date) =>
+      'weekly_trophies_${isoWeekKey(date)}';
+  static String _weeklyWinsKey(DateTime date) =>
+      'weekly_wins_${isoWeekKey(date)}';
+  static String _weeklyMatchesKey(DateTime date) =>
+      'weekly_matches_${isoWeekKey(date)}';
+
   Future<void> _ensureInitialized() async {
     if (_getString(_kPlayerId, '').isEmpty) {
       final id =
@@ -192,6 +209,9 @@ class StorageService extends ChangeNotifier {
   }
 
   int dailyBestFor(DateTime date) => _getInt(_dailyBestKey(date), 0);
+  int weeklyTrophiesFor(DateTime date) => _getInt(_weeklyTrophiesKey(date), 0);
+  int weeklyWinsFor(DateTime date) => _getInt(_weeklyWinsKey(date), 0);
+  int weeklyMatchesFor(DateTime date) => _getInt(_weeklyMatchesKey(date), 0);
 
   int jokerCount(JokerType type) => _getInt(_jokerKey(type), 0);
 
@@ -325,12 +345,22 @@ class StorageService extends ChangeNotifier {
     required List<String> chainWords,
     required int wordsByMe,
   }) async {
+    final previousTrophies = trophies;
     await _setInt(_kOnlineMatches, onlineMatches + 1);
     if (won) {
       await _setInt(_kOnlineWins, onlineWins + 1);
     }
     if (isRanked) {
-      await _setInt(_kTrophies, max(0, newTrophies));
+      final clampedNext = max(0, newTrophies);
+      await _setInt(_kTrophies, clampedNext);
+      final now = DateTime.now();
+      final gainedDelta = clampedNext - previousTrophies;
+      final nextWkTrophies = max(0, weeklyTrophiesFor(now) + gainedDelta);
+      await _setInt(_weeklyTrophiesKey(now), nextWkTrophies);
+      await _setInt(_weeklyMatchesKey(now), weeklyMatchesFor(now) + 1);
+      if (won) {
+        await _setInt(_weeklyWinsKey(now), weeklyWinsFor(now) + 1);
+      }
     }
     if (wordsByMe > 0) {
       await _setInt(_kTotalWords, totalWordsProduced + wordsByMe);

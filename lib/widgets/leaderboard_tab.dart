@@ -18,12 +18,14 @@ class LeaderboardTab extends StatefulWidget {
     required this.dictionary,
     required this.cloud,
     required this.onPlayDailyWord,
+    this.isActive = true,
   });
 
   final StorageService storage;
   final DictionaryService dictionary;
   final CloudService cloud;
   final VoidCallback onPlayDailyWord;
+  final bool isActive;
 
   @override
   State<LeaderboardTab> createState() => _LeaderboardTabState();
@@ -37,8 +39,18 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _loadCurrentBoard();
+      if (mounted && widget.isActive) _loadCurrentBoard(forceSync: true);
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant LeaderboardTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadCurrentBoard(forceSync: true);
+      });
+    }
   }
 
   LeaderboardKind? get _activeKind {
@@ -54,11 +66,11 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
     }
   }
 
-  Future<void> _loadCurrentBoard() async {
+  Future<void> _loadCurrentBoard({bool forceSync = false}) async {
     final kind = _activeKind;
     if (kind == null) return;
-    setState(() => _loading = true);
-    if (!widget.cloud.serverReachable) {
+    if (mounted) setState(() => _loading = true);
+    if (forceSync || !widget.cloud.serverReachable) {
       await widget.cloud.syncProfile();
     }
     await widget.cloud.fetchLeaderboard(kind);
@@ -69,7 +81,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
     if (_selectedView == view) return;
     setState(() => _selectedView = view);
     if (view != _BoardView.ranks) {
-      _loadCurrentBoard();
+      _loadCurrentBoard(forceSync: view == _BoardView.daily);
     }
   }
 
@@ -99,7 +111,9 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                   if (_selectedView != _BoardView.ranks)
                     IconButton(
                       tooltip: 'Yenile',
-                      onPressed: _loading ? null : _loadCurrentBoard,
+                      onPressed: _loading
+                          ? null
+                          : () => _loadCurrentBoard(forceSync: true),
                       icon: _loading
                           ? const SizedBox(
                               width: 18,

@@ -96,10 +96,10 @@ class MonetizationService extends ChangeNotifier {
           ? AppConfig.admobIosInterstitialUnitId
           : AppConfig.admobAndroidInterstitialUnitId;
 
-  /// Shows an interstitial on game #1, skips #2, shows on #3, skips #4, etc.
+  /// Shows an interstitial every 3 games: #3, #6, #9, #12...
   static bool shouldShowInterstitialForGame(int completedGameNumber) {
     if (completedGameNumber <= 0) return false;
-    return completedGameNumber.isOdd;
+    return completedGameNumber % 3 == 0;
   }
 
   Future<void> initialize() async {
@@ -174,7 +174,7 @@ class MonetizationService extends ChangeNotifier {
     return completer.future;
   }
 
-  /// Records a completed match/run and shows an interstitial on games 1, 3, 5, 7...
+  /// Records a completed match/run and shows an interstitial on games 3, 6, 9, 12...
   /// If an eligible ad is not ready yet, waits briefly and retries on the next match
   /// instead of silently skipping a full cycle.
   Future<bool> maybeShowInterstitialAfterGame() async {

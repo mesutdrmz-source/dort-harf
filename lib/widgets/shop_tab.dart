@@ -215,7 +215,70 @@ class ShopTab extends StatelessWidget {
 
           const SizedBox(height: 18),
 
-          // Section 1: Individual Joker Counter (Spend Akçe on any Joker)
+          // Section 1: 4 Oyun Akçesi Packs (2x2 Grid — immediately visible above the fold)
+          const Text(
+            'Oyun Akçesi Paketleri',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: WoodTheme.inkDark,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Akçe yükle, istediğin jokeri dilediğin zaman tezgâhtan seç.',
+            style: TextStyle(
+              fontFamily: 'sans-serif',
+              fontSize: 11.5,
+              color: WoodTheme.inkMuted,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          Row(
+            children: [
+              Expanded(
+                child: _AkcePackCard(
+                  pack: row1[0],
+                  disabled: monetization.isPurchasing,
+                  onTap: () => _buyAkcePack(context, row1[0]),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _AkcePackCard(
+                  pack: row1[1],
+                  disabled: monetization.isPurchasing,
+                  onTap: () => _buyAkcePack(context, row1[1]),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _AkcePackCard(
+                  pack: row2[0],
+                  disabled: monetization.isPurchasing,
+                  onTap: () => _buyAkcePack(context, row2[0]),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _AkcePackCard(
+                  pack: row2[1],
+                  disabled: monetization.isPurchasing,
+                  onTap: () => _buyAkcePack(context, row2[1]),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 18),
+
+          // Section 2: Individual Joker Counter (Spend Akçe on any Joker)
           const Text(
             'Joker Tezgahı',
             style: TextStyle(
@@ -395,69 +458,6 @@ class ShopTab extends StatelessWidget {
               ),
             );
           }),
-
-          const SizedBox(height: 18),
-
-          // Section 2: 4 Oyun Akçesi Packs (2x2 Grid with Guaranteed Contrast)
-          const Text(
-            'Oyun Akçesi Paketleri',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: WoodTheme.inkDark,
-            ),
-          ),
-          const SizedBox(height: 2),
-          const Text(
-            'Akçe yükle, istediğin jokeri dilediğin zaman tezgâhtan seç.',
-            style: TextStyle(
-              fontFamily: 'sans-serif',
-              fontSize: 11.5,
-              color: WoodTheme.inkMuted,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          Row(
-            children: [
-              Expanded(
-                child: _AkcePackCard(
-                  pack: row1[0],
-                  disabled: monetization.isPurchasing,
-                  onTap: () => _buyAkcePack(context, row1[0]),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _AkcePackCard(
-                  pack: row1[1],
-                  disabled: monetization.isPurchasing,
-                  onTap: () => _buyAkcePack(context, row1[1]),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _AkcePackCard(
-                  pack: row2[0],
-                  disabled: monetization.isPurchasing,
-                  onTap: () => _buyAkcePack(context, row2[0]),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _AkcePackCard(
-                  pack: row2[1],
-                  disabled: monetization.isPurchasing,
-                  onTap: () => _buyAkcePack(context, row2[1]),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

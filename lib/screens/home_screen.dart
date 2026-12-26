@@ -511,42 +511,42 @@ class _HomeScreenState extends State<HomeScreen> {
     final dailyLetters = TurkishUtils.lettersOf(dailyWord);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
       child: Column(
         children: [
           // Sculpted Wooden Hero Logo Plaque with 1-tap '?' tutorial button
           _HeroWordChainStage(onHelpTap: _openHowToPlay),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
-          // Horizontal Showcase Banner Illustration
+          // Horizontal Showcase Banner Illustration (compact so all cards fit on 1 screen)
           Container(
-            height: 108,
+            height: 76,
             width: double.infinity,
             decoration: BoxDecoration(
               color: WoodTheme.walnutDark,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: WoodTheme.brass, width: 1.8),
               boxShadow: [
                 BoxShadow(
                   color: WoodTheme.walnutDark.withValues(alpha: 0.28),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               child: Image.asset(
                 'assets/images/home_showcase_banner.jpg',
                 width: double.infinity,
-                height: 108,
+                height: 76,
                 fit: BoxFit.cover,
               ),
             ),
           ),
 
-          const SizedBox(height: 11),
+          const SizedBox(height: 8),
 
           // Primary Distinct Emerald & Brass Play Plaque: Online Hızlı Maç (no truncation!)
           _QuickMatchHeroCard(
@@ -554,14 +554,14 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () => _openOnlineLobby(OnlineLobbyKind.quick),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
           // 2-Column Illustrated Mode Cards: Arkadaşla Oyna | Antreman Modu
           Row(
             children: [
               Expanded(
                 child: _IllustratedModeTile(
-                  artwork: const FriendRoomArt(height: 84),
+                  artwork: const FriendRoomArt(height: 68),
                   title: 'Arkadaşla Oyna',
                   subtitle: 'Davet kodu + Rövanş',
                   badgeText: '1v1 Oda',
@@ -571,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _IllustratedModeTile(
-                  artwork: const TrainingHourglassArt(height: 84),
+                  artwork: const TrainingHourglassArt(height: 68),
                   title: 'Antreman Modu',
                   subtitle: 'Sonsuz kelime zinciri',
                   badgeText: 'Rekor: ${widget.storage.bestFreeChain}',
@@ -581,7 +581,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
           // Wax-Sealed "Günün Kelimesi" Parchment Envelope Card
           Container(
@@ -606,11 +606,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 8,
                   ),
                   child: Row(
                     children: [
-                      const DailyWaxSealArt(size: 56),
+                      const DailyWaxSealArt(size: 48),
                       const SizedBox(width: 11),
                       Expanded(
                         child: Column(
@@ -719,7 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
           // Rewarded Ad Card on Oyna Tab (Watch Ad -> Random +1 Joker)
           Container(
@@ -747,14 +747,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 borderRadius: BorderRadius.circular(15),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 11,
+                    horizontal: 12,
+                    vertical: 9,
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 42,
-                        height: 42,
+                        width: 38,
+                        height: 38,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: WoodTheme.walnutDark,
@@ -766,7 +766,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: const Icon(
                           Icons.ondemand_video_rounded,
                           color: WoodTheme.goldGlow,
-                          size: 22,
+                          size: 20,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -831,6 +831,7 @@ class _HomeScreenState extends State<HomeScreen> {
       storage: widget.storage,
       dictionary: widget.dictionary,
       cloud: _cloud,
+      isActive: _tabIndex == 1,
       onPlayDailyWord: () => _startTraining(TrainingModeVariant.daily),
     );
   }
@@ -1261,9 +1262,9 @@ class _HeroWordChainStage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         color: WoodTheme.walnutDark,
         image: const DecorationImage(
           image: AssetImage('assets/images/walnut_rack_texture.jpg'),
@@ -1273,8 +1274,8 @@ class _HeroWordChainStage extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: WoodTheme.walnutDark.withValues(alpha: 0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1288,11 +1289,11 @@ class _HeroWordChainStage extends StatelessWidget {
                 children: ['D', 'Ö', 'R', 'T']
                     .map(
                       (ch) => Container(
-                        width: 44,
-                        height: 48,
+                        width: 40,
+                        height: 44,
                         margin: const EdgeInsets.symmetric(horizontal: 3.5),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(9),
                           color: const Color(0xFF916535),
                           boxShadow: [
                             BoxShadow(
@@ -1302,11 +1303,11 @@ class _HeroWordChainStage extends StatelessWidget {
                             ),
                           ],
                         ),
-                        padding: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.only(bottom: 3.5),
                         child: Container(
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(9),
+                            borderRadius: BorderRadius.circular(8),
                             image: const DecorationImage(
                               image: AssetImage(
                                 'assets/images/oak_tile_texture.jpg',
@@ -1315,14 +1316,14 @@ class _HeroWordChainStage extends StatelessWidget {
                             ),
                             border: Border.all(
                               color: WoodTheme.brassLight,
-                              width: 1.5,
+                              width: 1.4,
                             ),
                           ),
                           child: Text(
                             ch,
                             style: const TextStyle(
                               fontFamily: 'Georgia',
-                              fontSize: 24,
+                              fontSize: 22,
                               fontWeight: FontWeight.w900,
                               color: WoodTheme.inkDark,
                             ),
@@ -1332,14 +1333,14 @@ class _HeroWordChainStage extends StatelessWidget {
                     )
                     .toList(),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const Text(
                 'HARF  •  KELİME ZİNCİRİ',
                 style: TextStyle(
                   fontFamily: 'Georgia',
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: 2.3,
+                  letterSpacing: 2.2,
                   color: WoodTheme.brassLight,
                 ),
               ),
@@ -1416,7 +1417,7 @@ class _QuickMatchHeroCardState extends State<_QuickMatchHeroCard> {
       },
       onTapCancel: () => _setPressed(false),
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 5),
+        padding: const EdgeInsets.only(bottom: 3),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 80),
           transform: Matrix4.translationValues(0, offsetY, 0),
@@ -1426,14 +1427,14 @@ class _QuickMatchHeroCardState extends State<_QuickMatchHeroCard> {
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF0B2217).withValues(alpha: 0.42),
-                blurRadius: _pressed ? 4 : 11,
-                offset: Offset(0, _pressed ? 2 : 5),
+                blurRadius: _pressed ? 4 : 10,
+                offset: Offset(0, _pressed ? 2 : 4),
               ),
             ],
           ),
           padding: EdgeInsets.only(bottom: lipHeight),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(17),
               gradient: const LinearGradient(
@@ -1446,8 +1447,8 @@ class _QuickMatchHeroCardState extends State<_QuickMatchHeroCard> {
             child: Row(
               children: [
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 50,
+                  height: 50,
                   padding: const EdgeInsets.all(2.5),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -1586,7 +1587,7 @@ class _IllustratedModeTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Ink(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             gradient: const LinearGradient(
@@ -1610,7 +1611,7 @@ class _IllustratedModeTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 child: artwork,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
@@ -1629,7 +1630,7 @@ class _IllustratedModeTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 4),
               Text(
                 title,
                 maxLines: 1,

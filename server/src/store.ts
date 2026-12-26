@@ -31,6 +31,12 @@ export interface ProfileSyncInput {
   bestFreeChain?: number;
   totalWordsProduced?: number;
   jokers?: Partial<Record<JokerId, number>>;
+  dailyDateKey?: string;
+  dailyBestChain?: number;
+  weekKey?: string;
+  weeklyTrophies?: number;
+  weeklyWins?: number;
+  weeklyMatches?: number;
 }
 
 export interface TrainingScoreInput {
@@ -448,14 +454,64 @@ export class DataStore {
     return created;
   }
 
+  private recordSupabaseError(context: string, error: { message: string } | null): boolean {
+    if (!error) return false;
+    this.lastSupabaseError = `${context}: ${error.message}`;
+    console.error(`[DataStore] Supabase ${context} error:`, error.message);
+    return true;
+  }
+
   async syncProfile(input: ProfileSyncInput): Promise<ProfileRecord> {
+    const cleanId = input.userId.trim();
+    const hadLocalProfile = Boolean(this.data.profiles[cleanId]);
     const profile = this.ensureLocalProfile(
-      input.userId,
+      cleanId,
       input.username,
       input.avatarId,
     );
 
+    // If Render just woke up with empty RAM, hydrate existing cloud stats first so we never regress
+    let existedInCloud = false;
+    if (this.supabase && !hadLocalProfile) {
+      try {
+        const { data: cloudRow, error } = await this.supabase
+          .from('profiles')
+          .select(
+            'id, username, avatar_id, akce, trophies, online_wins, online_matches, best_free_chain, total_words_produced',
+          )
+          .eq('id', cleanId)
+          .maybeSingle();
+
+        if (!this.recordSupabaseError('syncProfile.fetch', error) && cloudRow) {
+          existedInCloud = true;
+          profile.akce = Math.max(profile.akce, cloudRow.akce ?? 100);
+          profile.trophies = Math.max(profile.trophies, cloudRow.trophies ?? 0);
+          profile.onlineWins = Math.max(
+            profile.onlineWins,
+            cloudRow.online_wins ?? 0,
+          );
+          profile.onlineMatches = Math.max(
+            profile.onlineMatches,
+            cloudRow.online_matches ?? 0,
+          );
+          profile.bestFreeChain = Math.max(
+            profile.bestFreeChain,
+            cloudRow.best_free_chain ?? 0,
+          );
+          profile.totalWordsProduced = Math.max(
+            profile.totalWordsProduced,
+            cloudRow.total_words_produced ?? 0,
+          );
+        }
+      } catch (err) {
+        console.error('[DataStore] Supabase syncProfile.fetch error:', err);
+      }
+    }
+
     // Merge high-water marks safely so switching devices never regresses progress
+    if (!existedInCloud && !hadLocalProfile && typeof input.akce === 'number' && input.akce >= 0) {
+      profile.akce = Math.floor(input.akce);
+    }
     if (typeof input.trophies === 'number' && input.trophies >= 0) {
       profile.trophies = Math.max(profile.trophies, Math.floor(input.trophies));
     }
@@ -494,17 +550,85 @@ export class DataStore {
       }
     }
 
-    profile.updatedAt = new Date().toISOString();
+    const nowIso = new Date().toISOString();
+    profile.updatedAt = nowIso;
+
+    // Sync today's Daily Word best chain if provided
+    const dailyKey = (input.dailyDateKey ?? '').trim() || todayDateKey();
+    const incomingDaily =
+      typeof input.dailyBestChain === 'number' && input.dailyBestChain > 0
+        ? Math.floor(input.dailyBestChain)
+        : 0;
+    let syncedDailyBest = 0;
+    if (incomingDaily > 0) {
+      const localDailyKey = `${dailyKey}:${cleanId}`;
+      const prevDaily = this.data.dailyScores[localDailyKey];
+      syncedDailyBest = Math.max(prevDaily?.bestChain ?? 0, incomingDaily);
+      this.data.dailyScores[localDailyKey] = {
+        dateKey: dailyKey,
+        userId: cleanId,
+        username: profile.username,
+        avatarId: profile.avatarId,
+        bestChain: syncedDailyBest,
+        updatedAt: nowIso,
+      };
+    }
+
+    // Sync current week's stats if provided, or seed first-time cloud migration once
+    const weekKey = (input.weekKey ?? '').trim() || currentWeekKey();
+    const wkMapKey = `${weekKey}:${cleanId}`;
+    const incomingWkTrophies =
+      typeof input.weeklyTrophies === 'number' && input.weeklyTrophies >= 0
+        ? Math.floor(input.weeklyTrophies)
+        : -1;
+    const incomingWkWins =
+      typeof input.weeklyWins === 'number' && input.weeklyWins >= 0
+        ? Math.floor(input.weeklyWins)
+        : -1;
+    const incomingWkMatches =
+      typeof input.weeklyMatches === 'number' && input.weeklyMatches >= 0
+        ? Math.floor(input.weeklyMatches)
+        : -1;
+
+    let weeklyToPersist: WeeklyRecord | null = null;
+    if (incomingWkTrophies > 0 || incomingWkWins > 0 || incomingWkMatches > 0) {
+      const prevWk = this.data.weeklyScores[wkMapKey];
+      weeklyToPersist = {
+        weekKey,
+        userId: cleanId,
+        username: profile.username,
+        avatarId: profile.avatarId,
+        trophiesGained: Math.max(prevWk?.trophiesGained ?? 0, Math.max(0, incomingWkTrophies)),
+        wins: Math.max(prevWk?.wins ?? 0, Math.max(0, incomingWkWins)),
+        matches: Math.max(prevWk?.matches ?? 0, Math.max(0, incomingWkMatches)),
+        updatedAt: nowIso,
+      };
+      this.data.weeklyScores[wkMapKey] = weeklyToPersist;
+    } else if (!existedInCloud && (profile.trophies > 0 || profile.onlineMatches > 0)) {
+      // One-time initial migration for players already active this week before cloud persistence
+      const prevWk = this.data.weeklyScores[wkMapKey];
+      weeklyToPersist = {
+        weekKey,
+        userId: cleanId,
+        username: profile.username,
+        avatarId: profile.avatarId,
+        trophiesGained: Math.max(prevWk?.trophiesGained ?? 0, profile.trophies),
+        wins: Math.max(prevWk?.wins ?? 0, profile.onlineWins),
+        matches: Math.max(prevWk?.matches ?? 0, profile.onlineMatches),
+        updatedAt: nowIso,
+      };
+      this.data.weeklyScores[wkMapKey] = weeklyToPersist;
+    }
 
     // Update weekly & daily username/avatar cache
     for (const wk of Object.values(this.data.weeklyScores)) {
-      if (wk.userId === input.userId) {
+      if (wk.userId === cleanId) {
         wk.username = profile.username;
         wk.avatarId = profile.avatarId;
       }
     }
     for (const dl of Object.values(this.data.dailyScores)) {
-      if (dl.userId === input.userId) {
+      if (dl.userId === cleanId) {
         dl.username = profile.username;
         dl.avatarId = profile.avatarId;
       }
@@ -512,10 +636,10 @@ export class DataStore {
 
     this.saveLocalData();
 
-    if (this.supabase && isUuid(input.userId)) {
+    if (this.supabase) {
       try {
-        await this.supabase.from('profiles').upsert({
-          id: input.userId,
+        const { error: profileErr } = await this.supabase.from('profiles').upsert({
+          id: cleanId,
           username: profile.username,
           avatar_id: profile.avatarId,
           akce: profile.akce,
@@ -527,16 +651,90 @@ export class DataStore {
           updated_at: profile.updatedAt,
         });
 
-        const jokerRows = ALL_JOKERS.map((j) => ({
-          user_id: input.userId,
-          joker_id: j,
-          quantity: profile.jokers[j],
-          updated_at: profile.updatedAt,
-        }));
-        await this.supabase
-          .from('joker_inventory')
-          .upsert(jokerRows, { onConflict: 'user_id,joker_id' });
+        if (!this.recordSupabaseError('syncProfile.profiles', profileErr)) {
+          this.lastSupabaseError = null;
+
+          const jokerRows = ALL_JOKERS.map((j) => ({
+            user_id: cleanId,
+            joker_id: j,
+            quantity: profile.jokers[j],
+            updated_at: profile.updatedAt,
+          }));
+          const { error: jokerErr } = await this.supabase
+            .from('joker_inventory')
+            .upsert(jokerRows, { onConflict: 'user_id,joker_id' });
+          this.recordSupabaseError('syncProfile.jokers', jokerErr);
+
+          if (syncedDailyBest > 0) {
+            const { data: existingDaily } = await this.supabase
+              .from('daily_scores')
+              .select('best_chain')
+              .eq('date_key', dailyKey)
+              .eq('user_id', cleanId)
+              .maybeSingle();
+            const bestChain = Math.max(
+              existingDaily?.best_chain ?? 0,
+              syncedDailyBest,
+            );
+            const { error: dailyErr } = await this.supabase
+              .from('daily_scores')
+              .upsert(
+                {
+                  date_key: dailyKey,
+                  user_id: cleanId,
+                  username: profile.username,
+                  avatar_id: profile.avatarId,
+                  best_chain: bestChain,
+                  updated_at: nowIso,
+                },
+                { onConflict: 'date_key,user_id' },
+              );
+            this.recordSupabaseError('syncProfile.daily_scores', dailyErr);
+          }
+
+          if (weeklyToPersist) {
+            const { data: existingWk } = await this.supabase
+              .from('weekly_scores')
+              .select('trophies_gained, wins, matches')
+              .eq('week_key', weekKey)
+              .eq('user_id', cleanId)
+              .maybeSingle();
+            const mergedTrophies = Math.max(
+              existingWk?.trophies_gained ?? 0,
+              weeklyToPersist.trophiesGained,
+            );
+            const mergedWins = Math.max(
+              existingWk?.wins ?? 0,
+              weeklyToPersist.wins,
+            );
+            const mergedMatches = Math.max(
+              existingWk?.matches ?? 0,
+              weeklyToPersist.matches,
+            );
+            weeklyToPersist.trophiesGained = mergedTrophies;
+            weeklyToPersist.wins = mergedWins;
+            weeklyToPersist.matches = mergedMatches;
+
+            const { error: wkErr } = await this.supabase
+              .from('weekly_scores')
+              .upsert(
+                {
+                  week_key: weekKey,
+                  user_id: cleanId,
+                  username: profile.username,
+                  avatar_id: profile.avatarId,
+                  trophies_gained: mergedTrophies,
+                  wins: mergedWins,
+                  matches: mergedMatches,
+                  updated_at: nowIso,
+                },
+                { onConflict: 'week_key,user_id' },
+              );
+            this.recordSupabaseError('syncProfile.weekly_scores', wkErr);
+          }
+        }
       } catch (err) {
+        this.lastSupabaseError = `syncProfile: ${String(err)}`;
         console.error('[DataStore] Supabase syncProfile error:', err);
       }
     }
@@ -570,7 +768,32 @@ export class DataStore {
         if (won) profile.onlineWins += 1;
 
         const wkKey = `${week}:${p.id}`;
-        const existingWk = this.data.weeklyScores[wkKey] ?? {
+        let existingWk = this.data.weeklyScores[wkKey];
+        if (!existingWk && this.supabase) {
+          try {
+            const { data: cloudWk } = await this.supabase
+              .from('weekly_scores')
+              .select('trophies_gained, wins, matches')
+              .eq('week_key', week)
+              .eq('user_id', p.id)
+              .maybeSingle();
+            if (cloudWk) {
+              existingWk = {
+                weekKey: week,
+                userId: p.id,
+                username: profile.username,
+                avatarId: profile.avatarId,
+                trophiesGained: cloudWk.trophies_gained ?? 0,
+                wins: cloudWk.wins ?? 0,
+                matches: cloudWk.matches ?? 0,
+                updatedAt: nowIso,
+              };
+            }
+          } catch (_) {
+            // Fall back to fresh weekly record
+          }
+        }
+        existingWk ??= {
           weekKey: week,
           userId: p.id,
           username: profile.username,
@@ -593,21 +816,22 @@ export class DataStore {
       profile.totalWordsProduced += myWords;
       profile.updatedAt = nowIso;
 
-      if (this.supabase && isUuid(p.id)) {
+      if (this.supabase) {
         try {
-          await this.supabase.from('profiles').upsert({
+          const { error: profErr } = await this.supabase.from('profiles').upsert({
             id: p.id,
             username: profile.username,
             avatar_id: profile.avatarId,
+            akce: profile.akce,
             trophies: profile.trophies,
             online_wins: profile.onlineWins,
             online_matches: profile.onlineMatches,
             total_words_produced: profile.totalWordsProduced,
             updated_at: nowIso,
           });
-          if (payload.isRanked) {
+          if (!this.recordSupabaseError('matchResult.profiles', profErr) && payload.isRanked) {
             const wk = this.data.weeklyScores[`${week}:${p.id}`];
-            await this.supabase.from('weekly_scores').upsert(
+            const { error: wkErr } = await this.supabase.from('weekly_scores').upsert(
               {
                 week_key: week,
                 user_id: p.id,
@@ -620,6 +844,7 @@ export class DataStore {
               },
               { onConflict: 'week_key,user_id' },
             );
+            this.recordSupabaseError('matchResult.weekly_scores', wkErr);
           }
         } catch (err) {
           console.error('[DataStore] Supabase recordOnlineMatchResult error:', err);
@@ -630,18 +855,20 @@ export class DataStore {
     if (this.supabase) {
       const [p1, p2] = players;
       try {
-        await this.supabase.from('match_history').insert({
+        const { error: histErr } = await this.supabase.from('match_history').insert({
           mode: payload.mode,
           is_ranked: payload.isRanked,
-          player1_id: !p1.isBot && isUuid(p1.id) ? p1.id : null,
-          player2_id: !p2.isBot && isUuid(p2.id) ? p2.id : null,
+          player1_id: !p1.isBot ? p1.id : null,
+          player2_id: !p2.isBot ? p2.id : null,
           vs_bot: p1.isBot || p2.isBot,
-          winner_id:
-            payload.winnerId && isUuid(payload.winnerId) ? payload.winnerId : null,
+          winner_id: payload.winnerId && !players.find((pl) => pl.id === payload.winnerId)?.isBot
+            ? payload.winnerId
+            : null,
           end_reason: payload.reason,
           chain_words: payload.chain.map((c) => c.word),
           rounds_played: payload.roundsPlayed,
         });
+        this.recordSupabaseError('matchResult.match_history', histErr);
       } catch (err) {
         console.error('[DataStore] Supabase match_history insert error:', err);
       }
@@ -660,6 +887,9 @@ export class DataStore {
     const chainLength = Math.max(0, Math.floor(input.chainLength));
     const totalWords = Math.max(0, Math.floor(input.totalWords));
 
+    let dailyDateKeyToSave = '';
+    let dailyBestToSave = 0;
+
     if (input.mode === 'free') {
       profile.bestFreeChain = Math.max(profile.bestFreeChain, chainLength);
     } else if (input.mode === 'daily') {
@@ -675,40 +905,58 @@ export class DataStore {
         bestChain: best,
         updatedAt: nowIso,
       };
-
-      if (this.supabase && isUuid(input.userId)) {
-        try {
-          await this.supabase.from('daily_scores').upsert(
-            {
-              date_key: dateKey,
-              user_id: input.userId,
-              username: profile.username,
-              avatar_id: profile.avatarId,
-              best_chain: best,
-              updated_at: nowIso,
-            },
-            { onConflict: 'date_key,user_id' },
-          );
-        } catch (err) {
-          console.error('[DataStore] Supabase daily_scores error:', err);
-        }
-      }
+      dailyDateKeyToSave = dateKey;
+      dailyBestToSave = best;
     }
 
     profile.totalWordsProduced = Math.max(profile.totalWordsProduced, totalWords);
     profile.updatedAt = nowIso;
     this.saveLocalData();
 
-    if (this.supabase && isUuid(input.userId)) {
+    // Always upsert parent profile row FIRST so daily_scores FK never fails
+    if (this.supabase) {
       try {
-        await this.supabase.from('profiles').upsert({
+        const { error: profErr } = await this.supabase.from('profiles').upsert({
           id: input.userId,
           username: profile.username,
           avatar_id: profile.avatarId,
+          akce: profile.akce,
+          trophies: profile.trophies,
+          online_wins: profile.onlineWins,
+          online_matches: profile.onlineMatches,
           best_free_chain: profile.bestFreeChain,
           total_words_produced: profile.totalWordsProduced,
           updated_at: nowIso,
         });
+        if (
+          !this.recordSupabaseError('training.profiles', profErr) &&
+          dailyDateKeyToSave
+        ) {
+          const { data: existingDaily } = await this.supabase
+            .from('daily_scores')
+            .select('best_chain')
+            .eq('date_key', dailyDateKeyToSave)
+            .eq('user_id', input.userId)
+            .maybeSingle();
+          const finalBest = Math.max(
+            existingDaily?.best_chain ?? 0,
+            dailyBestToSave,
+          );
+          const { error: dailyErr } = await this.supabase
+            .from('daily_scores')
+            .upsert(
+              {
+                date_key: dailyDateKeyToSave,
+                user_id: input.userId,
+                username: profile.username,
+                avatar_id: profile.avatarId,
+                best_chain: finalBest,
+                updated_at: nowIso,
+              },
+              { onConflict: 'date_key,user_id' },
+            );
+          this.recordSupabaseError('training.daily_scores', dailyErr);
+        }
       } catch (err) {
         console.error('[DataStore] Supabase training profile error:', err);
       }
@@ -794,18 +1042,51 @@ export class DataStore {
             .order('wins', { ascending: false })
             .limit(limit);
 
-          if (!error && data) {
-            const entries: LeaderboardEntry[] = data.map((row, idx) => ({
-              rank: idx + 1,
-              userId: row.user_id,
-              username: row.username ?? 'Misafir',
-              avatarId: row.avatar_id ?? 'quill',
-              rankName: rankNameFromTrophies(row.trophies_gained ?? 0),
-              score: row.trophies_gained ?? 0,
-              trophies: row.trophies_gained ?? 0,
-              wins: row.wins ?? 0,
-              matches: row.matches ?? 0,
-            }));
+          if (error) {
+            this.recordSupabaseError('leaderboard.weekly', error);
+          } else if (data) {
+            this.lastSupabaseError = null;
+            const byId = new Map<string, LeaderboardEntry>();
+            for (const row of data) {
+              const localProf = this.data.profiles[row.user_id];
+              byId.set(row.user_id, {
+                rank: 0,
+                userId: row.user_id,
+                username: row.username ?? localProf?.username ?? 'Misafir',
+                avatarId: row.avatar_id ?? localProf?.avatarId ?? 'quill',
+                rankName: rankNameFromTrophies(
+                  localProf?.trophies ?? row.trophies_gained ?? 0,
+                ),
+                score: row.trophies_gained ?? 0,
+                trophies: localProf?.trophies ?? row.trophies_gained ?? 0,
+                wins: row.wins ?? 0,
+                matches: row.matches ?? 0,
+              });
+            }
+            for (const w of Object.values(this.data.weeklyScores)) {
+              if (w.weekKey !== weekKey) continue;
+              const existing = byId.get(w.userId);
+              if (!existing || w.trophiesGained > existing.score) {
+                const localProf = this.data.profiles[w.userId];
+                byId.set(w.userId, {
+                  rank: 0,
+                  userId: w.userId,
+                  username: localProf?.username ?? w.username,
+                  avatarId: localProf?.avatarId ?? w.avatarId,
+                  rankName: rankNameFromTrophies(
+                    localProf?.trophies ?? w.trophiesGained,
+                  ),
+                  score: w.trophiesGained,
+                  trophies: localProf?.trophies ?? w.trophiesGained,
+                  wins: Math.max(existing?.wins ?? 0, w.wins),
+                  matches: Math.max(existing?.matches ?? 0, w.matches),
+                });
+              }
+            }
+            const entries = Array.from(byId.values())
+              .sort((a, b) => b.score - a.score || b.wins - a.wins)
+              .slice(0, limit)
+              .map((e, idx) => ({ ...e, rank: idx + 1 }));
             const myEntry = options.userId
               ? entries.find((e) => e.userId === options.userId) ?? null
               : null;
@@ -825,18 +1106,47 @@ export class DataStore {
             .order('best_chain', { ascending: false })
             .limit(limit);
 
-          if (!error && data) {
-            const entries: LeaderboardEntry[] = data.map((row, idx) => ({
-              rank: idx + 1,
-              userId: row.user_id,
-              username: row.username ?? 'Misafir',
-              avatarId: row.avatar_id ?? 'quill',
-              rankName: 'Günün Kelimesi',
-              score: row.best_chain ?? 0,
-              trophies: 0,
-              wins: 0,
-              matches: 0,
-            }));
+          if (error) {
+            this.recordSupabaseError('leaderboard.daily', error);
+          } else if (data) {
+            this.lastSupabaseError = null;
+            const byId = new Map<string, LeaderboardEntry>();
+            for (const row of data) {
+              const localProf = this.data.profiles[row.user_id];
+              byId.set(row.user_id, {
+                rank: 0,
+                userId: row.user_id,
+                username: row.username ?? localProf?.username ?? 'Misafir',
+                avatarId: row.avatar_id ?? localProf?.avatarId ?? 'quill',
+                rankName: 'Günün Kelimesi',
+                score: row.best_chain ?? 0,
+                trophies: localProf?.trophies ?? 0,
+                wins: localProf?.onlineWins ?? 0,
+                matches: localProf?.onlineMatches ?? 0,
+              });
+            }
+            for (const d of Object.values(this.data.dailyScores)) {
+              if (d.dateKey !== dateKey) continue;
+              const existing = byId.get(d.userId);
+              if (!existing || d.bestChain > existing.score) {
+                const localProf = this.data.profiles[d.userId];
+                byId.set(d.userId, {
+                  rank: 0,
+                  userId: d.userId,
+                  username: localProf?.username ?? d.username,
+                  avatarId: localProf?.avatarId ?? d.avatarId,
+                  rankName: 'Günün Kelimesi',
+                  score: d.bestChain,
+                  trophies: localProf?.trophies ?? 0,
+                  wins: localProf?.onlineWins ?? 0,
+                  matches: localProf?.onlineMatches ?? 0,
+                });
+              }
+            }
+            const entries = Array.from(byId.values())
+              .sort((a, b) => b.score - a.score)
+              .slice(0, limit)
+              .map((e, idx) => ({ ...e, rank: idx + 1 }));
             const myEntry = options.userId
               ? entries.find((e) => e.userId === options.userId) ?? null
               : null;
@@ -1030,24 +1340,26 @@ export class DataStore {
           reward_payload: { jokers: granted, akce: akceGranted },
         });
 
-        if (isUuid(params.userId)) {
-          if (akceGranted > 0) {
-            await this.supabase
-              .from('profiles')
-              .update({ akce: profile.akce, updated_at: nowIso })
-              .eq('id', params.userId);
-          }
-          if (Object.keys(granted).length > 0) {
-            const rows = ALL_JOKERS.map((j) => ({
-              user_id: params.userId,
-              joker_id: j,
-              quantity: profile.jokers[j],
-              updated_at: nowIso,
-            }));
-            await this.supabase
-              .from('joker_inventory')
-              .upsert(rows, { onConflict: 'user_id,joker_id' });
-          }
+        await this.supabase.from('profiles').upsert({
+          id: params.userId,
+          username: profile.username,
+          avatar_id: profile.avatarId,
+          akce: profile.akce,
+          trophies: profile.trophies,
+          online_wins: profile.onlineWins,
+          online_matches: profile.onlineMatches,
+          updated_at: nowIso,
+        });
+        if (Object.keys(granted).length > 0) {
+          const rows = ALL_JOKERS.map((j) => ({
+            user_id: params.userId,
+            joker_id: j,
+            quantity: profile.jokers[j],
+            updated_at: nowIso,
+          }));
+          await this.supabase
+            .from('joker_inventory')
+            .upsert(rows, { onConflict: 'user_id,joker_id' });
         }
       } catch (err) {
         console.error('[DataStore] Supabase claimRewardTransaction error:', err);
@@ -1093,12 +1405,15 @@ export class DataStore {
     profile.updatedAt = nowIso;
     this.saveLocalData();
 
-    if (this.supabase && isUuid(params.userId)) {
+    if (this.supabase) {
       try {
-        await this.supabase
-          .from('profiles')
-          .update({ akce: profile.akce, updated_at: nowIso })
-          .eq('id', params.userId);
+        await this.supabase.from('profiles').upsert({
+          id: params.userId,
+          username: profile.username,
+          avatar_id: profile.avatarId,
+          akce: profile.akce,
+          updated_at: nowIso,
+        });
         await this.supabase.from('joker_inventory').upsert(
           {
             user_id: params.userId,
@@ -1163,7 +1478,7 @@ export class DataStore {
     this.saveLocalData();
 
     let deletedCloud = false;
-    if (this.supabase && isUuid(cleanId)) {
+    if (this.supabase) {
       try {
         await this.supabase.from('joker_inventory').delete().eq('user_id', cleanId);
         await this.supabase.from('weekly_scores').delete().eq('user_id', cleanId);
@@ -1173,7 +1488,9 @@ export class DataStore {
           .delete()
           .eq('user_id', cleanId);
         await this.supabase.from('profiles').delete().eq('id', cleanId);
-        await this.supabase.auth.admin.deleteUser(cleanId);
+        if (isUuid(cleanId)) {
+          await this.supabase.auth.admin.deleteUser(cleanId);
+        }
         deletedCloud = true;
       } catch (err) {
         console.error('[DataStore] Supabase deleteProfile error:', err);

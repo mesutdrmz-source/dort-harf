@@ -124,6 +124,23 @@ export function createGameServer(
           body.jokers && typeof body.jokers === 'object'
             ? body.jokers
             : undefined,
+        dailyDateKey:
+          typeof body.dailyDateKey === 'string' ? body.dailyDateKey : undefined,
+        dailyBestChain:
+          typeof body.dailyBestChain === 'number'
+            ? body.dailyBestChain
+            : undefined,
+        weekKey: typeof body.weekKey === 'string' ? body.weekKey : undefined,
+        weeklyTrophies:
+          typeof body.weeklyTrophies === 'number'
+            ? body.weeklyTrophies
+            : undefined,
+        weeklyWins:
+          typeof body.weeklyWins === 'number' ? body.weeklyWins : undefined,
+        weeklyMatches:
+          typeof body.weeklyMatches === 'number'
+            ? body.weeklyMatches
+            : undefined,
       });
 
       res.json({

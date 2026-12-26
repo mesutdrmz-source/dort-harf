@@ -145,6 +145,7 @@ class CloudService extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final now = DateTime.now();
       final uri = Uri.parse('${storage.serverUrl}/api/profile/sync');
       final response = await _http
           .post(
@@ -161,6 +162,12 @@ class CloudService extends ChangeNotifier {
               'bestFreeChain': storage.bestFreeChain,
               'totalWordsProduced': storage.totalWordsProduced,
               'jokers': storage.jokerCountsMap,
+              'dailyDateKey': DictionaryService.dailyDateKey(now),
+              'dailyBestChain': storage.dailyBestFor(now),
+              'weekKey': StorageService.isoWeekKey(now),
+              'weeklyTrophies': storage.weeklyTrophiesFor(now),
+              'weeklyWins': storage.weeklyWinsFor(now),
+              'weeklyMatches': storage.weeklyMatchesFor(now),
             }),
           )
           .timeout(const Duration(seconds: 20));
