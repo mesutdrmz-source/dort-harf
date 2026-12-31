@@ -54,6 +54,12 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+            manifestPlaceholders["admobAppId"] =
+                (project.findProperty("admobAppId") as String?)
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: System.getenv("ADMOB_ANDROID_APP_ID")?.trim()?.takeIf { it.isNotBlank() }
+                    ?: "ca-app-pub-2404119063400566~9532191183"
             isMinifyEnabled = false
             isShrinkResources = false
         }

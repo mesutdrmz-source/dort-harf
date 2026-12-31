@@ -55,7 +55,11 @@ class AppConfig {
   static const String _testIosInterstitial =
       'ca-app-pub-3940256099942544/4411468910';
 
-  // Verified live iOS AdMob Ad Unit IDs (public identifiers, release fallback)
+  // Verified live AdMob Ad Unit IDs (public identifiers, release fallback only)
+  static const String _liveAndroidRewarded =
+      'ca-app-pub-2404119063400566/4191913794';
+  static const String _liveAndroidInterstitial =
+      'ca-app-pub-2404119063400566/1361039199';
   static const String _liveIosRewarded =
       'ca-app-pub-2404119063400566/3787060435';
   static const String _liveIosInterstitial =
@@ -80,6 +84,7 @@ class AppConfig {
   static String get admobAndroidRewardedUnitId => _resolveAdUnitId(
     envValue: _envAndroidRewarded,
     testFallback: _testAndroidRewarded,
+    releaseFallback: _liveAndroidRewarded,
   );
   static String get admobIosRewardedUnitId => _resolveAdUnitId(
     envValue: _envIosRewarded,
@@ -91,6 +96,7 @@ class AppConfig {
   static String get admobAndroidInterstitialUnitId => _resolveAdUnitId(
     envValue: _envAndroidInterstitial,
     testFallback: _testAndroidInterstitial,
+    releaseFallback: _liveAndroidInterstitial,
   );
   static String get admobIosInterstitialUnitId => _resolveAdUnitId(
     envValue: _envIosInterstitial,
